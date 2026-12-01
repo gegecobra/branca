@@ -229,6 +229,108 @@ app.delete('/api/admin/fundo', exigeAdmin, async (req, res) => {
   await store.setAjuste('fundo_v', null);
   res.json({ ok: true });
 });
+// ---------------- Relatório em PDF com as selfies ----------------
+app.get('/api/admin/relatorio.pdf', exigeAdmin, async (req, res) => {
+  const PDFDocument = require('pdfkit');
+  // ordem alfabética facilita conferir na porta; tira emojis (as fontes do PDF não têm)
+  const semEmoji = (t) => String(t ?? '').replace(/[^\x20-\xFF–—‘’“”•…]/g, '').replace(/\s+/g, ' ').trim();
+  const lista = (await store.list())
+    .map((c) => ({ ...c, nome: semEmoji(c.nome), nomes_adultos: semEmoji(c.nomes_adultos), nomes_criancas: semEmoji(c.nomes_criancas),
+      telefone: semEmoji(c.telefone), mensagem: semEmoji(c.mensagem) }))
+    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  const vao = lista.filter((c) => c.vai), naoVao = lista.filter((c) => !c.vai);
+  const soma = (k) => vao.reduce((s, c) => s + Number(c[k] || 0), 0);
+  const quando = (d) => new Date(d).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' });
+  const foto = async (c) => {
+    if (!c.tem_selfie) return null;
+    const m = /^data:image\/(?:jpeg|png);base64,(.+)$/.exec((await store.selfie(c.id)) || '');
+    return m ? Buffer.from(m[1], 'base64') : null;
+  };
+
+  const AZUL = '#1e2a78', VERMELHO = '#e01e37', ROSA = '#c2185b', CINZA = '#5a5080', DOURADO = '#e0a800';
+  const doc = new PDFDocument({ size: 'A4', margin: 40, info: { Title: `Confirmações - ${config.aniversariante}` } });
+  res.set('Content-Type', 'application/pdf');
+  res.set('Content-Disposition', `attachment; filename="confirmacoes-${config.aniversariante.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w]+/g, '-').toLowerCase()}.pdf"`);
+  doc.pipe(res);
+
+  const L = doc.page.margins.left, W = doc.page.width - L - doc.page.margins.right;
+  const fimPagina = () => doc.page.height - doc.page.margins.bottom;
+
+  // Cabeçalho
+  doc.rect(0, 0, doc.page.width, 92).fill(AZUL);
+  doc.fillColor('#ffd23f').font('Helvetica-Bold').fontSize(22).text(`Aniversário de ${config.aniversariante} - ${config.idade} anos`, L, 24, { width: W, align: 'center' });
+  doc.fillColor('#ffffff').font('Helvetica').fontSize(11)
+    .text(`${config.dataTexto}, ${config.horario} · ${config.local}`, L, 54, { width: W, align: 'center' })
+    .text(`Lista de confirmações gerada em ${quando(new Date())}`, { width: W, align: 'center' });
+
+  // Resumo
+  const caixas = [['Famílias vão', vao.length, '#3fbf5f'], ['Adultos', soma('adultos'), '#2440a8'], ['Crianças', soma('criancas'), '#9b6bff'],
+    ['Total de pessoas', soma('adultos') + soma('criancas'), VERMELHO], ['Não vão', naoVao.length, '#ff7eb6']];
+  const cw = (W - 4 * 8) / 5;
+  caixas.forEach(([rot, n, cor], i) => {
+    const x = L + i * (cw + 8);
+    doc.roundedRect(x, 108, cw, 58, 10).fill(cor);
+    doc.fillColor('#fff').font('Helvetica-Bold').fontSize(22).text(String(n), x, 116, { width: cw, align: 'center' });
+    doc.font('Helvetica').fontSize(9).text(rot, x, 144, { width: cw, align: 'center' });
+  });
+  doc.y = 186;
+
+  async function secao(titulo, cor, itens) {
+    if (doc.y + 60 > fimPagina()) doc.addPage();
+    doc.fillColor(cor).font('Helvetica-Bold').fontSize(15).text(`${titulo} (${itens.length})`, L, doc.y);
+    doc.moveTo(L, doc.y + 2).lineTo(L + W, doc.y + 2).lineWidth(2).strokeColor(cor).stroke();
+    doc.y += 10;
+    if (!itens.length) { doc.fillColor(CINZA).font('Helvetica-Oblique').fontSize(10).text('Ninguém por enquanto.', L, doc.y); doc.y += 14; return; }
+
+    const F = 86, TX = L + F + 14, TW = W - F - 26;
+    for (const c of itens) {
+      const linhas = [];
+      if (c.vai) linhas.push(['Pessoas', `${c.adultos} adulto(s) e ${c.criancas} criança(s)`]);
+      if (c.nomes_adultos) linhas.push(['Também vêm', c.nomes_adultos]);
+      if (c.nomes_criancas) linhas.push(['Crianças', c.nomes_criancas]);
+      if (c.telefone) linhas.push(['WhatsApp', c.telefone]);
+      if (c.mensagem) linhas.push(['Recado', `"${c.mensagem}"`]);
+      linhas.push(['Respondeu em', quando(c.criado_em)]);
+
+      doc.font('Helvetica').fontSize(10);
+      const altTexto = 20 + linhas.reduce((h, [r, v]) => h + doc.heightOfString(`${r}: ${v}`, { width: TW }) + 3, 0);
+      const alt = Math.max(F + 16, altTexto + 16);
+      if (doc.y + alt > fimPagina()) doc.addPage();
+      const y = doc.y;
+
+      doc.roundedRect(L, y, W, alt, 12).lineWidth(1.2).fillAndStroke('#fffaf0', c.vai ? '#3fbf5f' : '#ff7eb6');
+      const img = await foto(c);
+      if (img) {
+        doc.save().roundedRect(L + 8, y + 8, F, F, 10).clip();
+        try { doc.image(img, L + 8, y + 8, { width: F, height: F, cover: [F, F] }); } catch (e) { /* imagem inválida */ }
+        doc.restore();
+        doc.roundedRect(L + 8, y + 8, F, F, 10).lineWidth(2).strokeColor(DOURADO).stroke();
+      } else {
+        doc.roundedRect(L + 8, y + 8, F, F, 10).fill('#f0e6ff');
+        doc.fillColor(CINZA).font('Helvetica').fontSize(9).text('sem foto', L + 8, y + 8 + F / 2 - 5, { width: F, align: 'center' });
+      }
+
+      doc.fillColor(AZUL).font('Helvetica-Bold').fontSize(13).text(c.nome, TX, y + 10, { width: TW });
+      let ty = doc.y + 3;
+      for (const [r, v] of linhas) {
+        doc.fillColor(r === 'Recado' ? ROSA : CINZA).font('Helvetica-Bold').fontSize(10).text(`${r}: `, TX, ty, { width: TW, continued: true })
+          .font(r === 'Recado' ? 'Helvetica-Oblique' : 'Helvetica').fillColor('#2b2350').text(v);
+        ty = doc.y + 3;
+      }
+      doc.y = y + alt + 8;
+    }
+    doc.y += 6;
+  }
+
+  try {
+    await secao('Vão à festa', '#1e7a37', vao);
+    await secao('Não vão poder ir', ROSA, naoVao);
+  } catch (e) {
+    console.error('Erro no PDF:', e);
+  }
+  doc.end();
+});
+
 app.get('/api/admin/planilha.csv', exigeAdmin, async (req, res) => {
   const cel = (v) => {
     let s = String(v ?? '');
