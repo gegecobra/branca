@@ -368,6 +368,8 @@ const qtd = { adultos: 1, criancas: 1 };
 document.querySelectorAll('.opcao').forEach((op) => {
   op.onclick = () => {
     vai = op.dataset.vai === 'true';
+    // já começa a baixar o vídeo dos anões, para tocar sem espera depois da confirmação
+    if (vai && $('#videoAnoes').preload === 'none') { $('#videoAnoes').preload = 'auto'; $('#videoAnoes').load(); }
     document.querySelectorAll('.opcao').forEach((o) => o.setAttribute('aria-checked', String(o === op)));
     $('#blocoVai').classList.toggle('oculto', !vai);
     $('#selfieDica').textContent = vai
@@ -443,11 +445,13 @@ function mostrarObrigado(nome, foi) {
     $('#obrigadoTexto').textContent = `Sua presença está confirmada! ${festa.aniversariante} vai ficar muito feliz. Te esperamos no bosque encantado! 🏰`;
     $('#obrigado .grande-emoji').textContent = '🍎';
     tocarMusica();
+    mostrarAnoes();
     confete();
   } else {
     $('#obrigadoTitulo').textContent = `Obrigado por avisar, ${primeiro}!`;
     $('#obrigadoTexto').textContent = `Que pena! Vamos sentir sua falta. ${festa.aniversariante} agradece o carinho 💙`;
     $('#obrigado .grande-emoji').textContent = '💙';
+    esconderAnoes();
     sons.magia();
     confete(['💙', '🌸', '✨'], 25);
   }
@@ -508,6 +512,7 @@ function tocarMusica() {
 }
 function pararMusica() {
   musica.pause();
+  esconderAnoes();
   musica.muted = false;
   $('#pararMusica').hidden = true;
 }
@@ -698,3 +703,19 @@ atualizarNomes();
   addEventListener('pointerleave', () => { ultimo = null; });
   addEventListener('pointerdown', (e) => { for (let k = 0; k < 4; k++) soltar(e.clientX, e.clientY, 40); }, { passive: true });
 })();
+
+// ================= VÍDEO DOS ANÕES (junto com a música "Eu vou") =================
+function mostrarAnoes() {
+  const v = $('#videoAnoes');
+  $('#obrigado .grande-emoji').hidden = true;
+  $('#caixaAnoes').hidden = false;
+  v.currentTime = 0;
+  v.play().catch(() => {});
+}
+function esconderAnoes() {
+  $('#videoAnoes').pause();
+  $('#caixaAnoes').hidden = true;
+  $('#obrigado .grande-emoji').hidden = false;
+}
+// quando a música termina, o vídeo para junto
+musica.addEventListener('ended', esconderAnoes);
