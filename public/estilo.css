@@ -461,3 +461,12 @@ body.com-fundo h1 strong, h1 strong {
   .branca-abertura { left: 50%; margin-left: calc(-1 * min(24vh, 220px) * 520 / 1200 / 2); height: min(24vh, 220px); bottom: 1vh; }
   @keyframes entraBranca { from { opacity: 0; transform: translateY(80px) scale(.8); } }
 }
+
+/* ---------- Mais leve em celulares ---------- */
+.enfeite-vivo { filter: none; }
+@media (pointer: coarse) {
+  /* desfoque de vidro é muito pesado em celular simples: troca por fundo mais firme */
+  body.com-fundo .capa, .abertura-placa { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  body.com-fundo .capa { background: linear-gradient(180deg, rgba(20,28,92,.9), rgba(58,42,140,.88)); }
+  .abertura-placa { background: linear-gradient(180deg, rgba(20,28,92,.78), rgba(70,40,150,.74)); }
+}

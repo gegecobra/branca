@@ -85,7 +85,13 @@ function dizer(el, texto) {
     }));
   }
   tamanho(); addEventListener('resize', tamanho);
+  let pausada = false;
   (function loop() {
+    if (window.cameraAtiva) {
+      if (!pausada) { c.clearRect(0, 0, cv.width, cv.height); pausada = true; }
+      return setTimeout(() => requestAnimationFrame(loop), 300);
+    }
+    pausada = false;
     c.clearRect(0, 0, cv.width, cv.height);
     c.fillStyle = 'rgba(255,255,255,.85)';
     for (const f of flocos) {
@@ -148,7 +154,7 @@ $('#iAgenda').onclick = () => {
 
 // ================= PÁSSAROS =================
 function soltarPassaro() {
-  if (document.hidden) return;
+  if (document.hidden || window.cameraAtiva) return;
   const p = document.createElement('span');
   p.className = 'passaro';
   p.innerHTML = '<i>' + (Math.random() < 0.5 ? '🐦' : '🕊️') + '</i>';
@@ -221,13 +227,24 @@ new ResizeObserver(() => {
   $('#enfeiteAoVivo').style.fontSize = enfeite.t * w + 'px';
 }).observe($('#moldura'));
 
+// Enquanto a câmera está aberta, neve/pássaros/rastro param para o celular não travar
+window.cameraAtiva = false;
+
 async function abrirCamera() {
   sons.clique();
-  if (!navigator.mediaDevices?.getUserMedia) return $('#arquivoFoto').click();
+  if (!navigator.mediaDevices?.getUserMedia) return semCameraAoVivo();
+  const btn = $('#selfieVazio');
+  btn.disabled = true;
+  btn.innerHTML = '<span>⏳</span>Abrindo a câmera…';
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 720 } }, audio: false });
+    // resolução pequena: a foto final tem 480x480, não precisa de mais (bem mais leve em celular simples)
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 480 }, frameRate: { ideal: 20, max: 30 } },
+      audio: false,
+    });
     video.srcObject = stream;
     await video.play();
+    window.cameraAtiva = true;
     video.hidden = false;
     $('#fotoPrevia').hidden = true;
     $('#selfieVazio').hidden = true;
@@ -239,13 +256,26 @@ async function abrirCamera() {
     $('#enfeiteAoVivo').style.fontSize = enfeite.t * $('#moldura').clientWidth + 'px';
     dizer($('#veredito'), 'Escolha um enfeite e faça a sua melhor pose! 😁');
   } catch (e) {
-    dizer($('#veredito'), 'Não consegui abrir a câmera. Escolha uma foto da galeria 👇');
-    $('#arquivoFoto').click();
+    fecharCamera();
+    if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) {
+      dizer($('#veredito'), 'O espelho precisa da sua câmera! Toque em "Permitir" quando o celular perguntar 📸');
+    } else {
+      return semCameraAoVivo();
+    }
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<span>📸</span>Toque para abrir a câmera';
   }
+}
+// Navegadores sem câmera ao vivo (ex.: navegador dentro de alguns apps): abre a câmera do próprio celular
+function semCameraAoVivo() {
+  dizer($('#veredito'), 'Vamos usar a câmera do celular! Tire sua selfie 📸');
+  $('#arquivoFoto').click();
 }
 function fecharCamera() {
   if (stream) stream.getTracks().forEach((t) => t.stop());
   stream = null;
+  window.cameraAtiva = false;
   video.hidden = true;
   $('#guiaRosto').hidden = true;
   $('#enfeiteAoVivo').hidden = true;
@@ -319,7 +349,6 @@ async function tirarFoto() {
 $('#selfieVazio').onclick = abrirCamera;
 $('#btnFoto').onclick = tirarFoto;
 $('#btnOutra').onclick = () => { selfie = null; document.querySelector('.selfie-bloco').classList.remove('selfie-ok'); abrirCamera(); };
-$('#btnGaleria').onclick = () => $('#arquivoFoto').click();
 $('#arquivoFoto').onchange = (e) => {
   const arq = e.target.files[0];
   if (!arq) return;
@@ -606,7 +635,9 @@ atualizarNomes();
   cv.setAttribute('aria-hidden', 'true');
   document.body.appendChild(cv);
   const c = cv.getContext('2d');
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  // celular: menos partículas e sem brilho (sombra é pesada em aparelho simples)
+  const toque = matchMedia('(pointer: coarse)').matches;
+  const dpr = toque ? 1 : Math.min(2, window.devicePixelRatio || 1);
   function tamanho() { cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0); }
   tamanho(); addEventListener('resize', tamanho);
 
@@ -623,7 +654,8 @@ atualizarNomes();
     c.closePath(); c.fill();
   }
   function soltar(x, y, forca) {
-    const n = Math.min(6, 1 + Math.floor(forca / 6));
+    if (window.cameraAtiva) return;
+    const n = Math.min(toque ? 3 : 6, 1 + Math.floor(forca / 6));
     for (let i = 0; i < n; i++) {
       parts.push({
         x: x + (Math.random() - 0.5) * 8, y: y + (Math.random() - 0.5) * 8,
@@ -646,7 +678,7 @@ atualizarNomes();
       if (p.vida <= 0) { parts.splice(i, 1); continue; }
       c.globalAlpha = p.vida;
       c.fillStyle = p.cor;
-      c.shadowColor = p.cor; c.shadowBlur = 10;
+      if (!toque) { c.shadowColor = p.cor; c.shadowBlur = 10; }
       if (p.tipo === 'estrela') estrela(p.x, p.y, p.r * (0.6 + p.vida * 0.6), p.rot);
       else { c.beginPath(); c.arc(p.x, p.y, p.r * 0.5 * p.vida + 0.6, 0, Math.PI * 2); c.fill(); }
     }
