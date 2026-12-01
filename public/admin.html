@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Área dos pais 🪞</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪞</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Pacifico&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+<style>
+  main { max-width: 900px; }
+  .topo { display: flex; justify-content: space-between; align-items: center; color: #fff; flex-wrap: wrap; gap: 10px; }
+  .topo h1 { font-family: 'Pacifico', cursive; font-weight: 400; font-size: 2rem; margin: 10px 0; }
+  .login { max-width: 400px; margin: 60px auto; text-align: left; }
+  .login h2 { text-align: center; }
+  .login .botao { width: 100%; margin-top: 8px; }
+  .totais { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin: 16px 0; }
+  .total { border-radius: 22px; padding: 16px 10px; color: #fff; text-align: center; box-shadow: 0 6px 0 rgba(0,0,0,.2); }
+  .total b { display: block; font-size: 2.4rem; line-height: 1.1; }
+  .total span { font-size: .95rem; }
+  .barra { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+  .barra input { flex: 1; min-width: 180px; margin: 0; }
+  .filtros button { font: inherit; border: 3px solid #e6dcff; background: #fff; border-radius: 999px; padding: 8px 14px; cursor: pointer; font-weight: 600; color: var(--texto); }
+  .filtros button.ativo { background: var(--lilas); border-color: var(--lilas); color: #fff; }
+  .lista { display: grid; gap: 12px; text-align: left; }
+  .conv { background: #fff; border-radius: 18px; padding: 14px 16px; border-left: 8px solid var(--verde); box-shadow: 0 3px 10px rgba(0,0,0,.08); position: relative; }
+  .conv.nao { border-left-color: var(--rosa); opacity: .85; }
+  .conv h3 { margin: 0 0 4px; font-size: 1.2rem; padding-right: 40px; }
+  .conv .tag { display: inline-block; font-size: .85rem; font-weight: 600; padding: 2px 10px; border-radius: 999px; margin-right: 6px; }
+  .tag.sim { background: #e7fbe9; color: #1e7a37; }
+  .tag.nao { background: #ffeaf3; color: #b0245e; }
+  .conv p { margin: 6px 0 0; color: #5a5080; }
+  .conv .msg { background: #fff8e1; border-radius: 12px; padding: 8px 10px; font-style: italic; }
+  .conv .data { font-size: .8rem; color: #9a93bd; }
+  .conv .zap { color: #1e7a37; font-weight: 600; text-decoration: none; }
+  .apagar { position: absolute; top: 10px; right: 10px; background: none; border: none; font-size: 1.2rem; cursor: pointer; opacity: .5; }
+  .apagar:hover { opacity: 1; }
+  .vazio { padding: 30px; color: #6a5f99; text-align: center; }
+  .conv { display: grid; grid-template-columns: 96px 1fr; gap: 14px; align-items: start; }
+  .conv .foto { width: 96px; height: 96px; border-radius: 16px; object-fit: cover; background: #f0e6ff; cursor: zoom-in; }
+  .conv .sem-foto { width: 96px; height: 96px; border-radius: 16px; background: #f0e6ff; display: flex; align-items: center; justify-content: center; font-size: 2rem; }
+  .mural { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px; }
+  .mural figure { margin: 0; background: #fff; padding: 8px 8px 4px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,.15); }
+  .mural figure:nth-child(odd) { transform: rotate(-2deg); } .mural figure:nth-child(even) { transform: rotate(2deg); }
+  .mural img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; cursor: zoom-in; display: block; }
+  .mural figcaption { font-size: .85rem; text-align: center; padding: 4px 0; font-weight: 600; }
+  .fundo-linha { display: grid; grid-template-columns: 220px 1fr; gap: 16px; align-items: center; }
+  .fundo-previa { aspect-ratio: 16/10; border-radius: 16px; background: linear-gradient(180deg,#141c5c,#3a2a8c 50%,#2e7d4f) center/cover; color: #fff; display: flex; align-items: center; justify-content: center; text-align: center; padding: 10px; font-size: .9rem; border: 4px solid #fff; box-shadow: 0 4px 10px rgba(0,0,0,.2); }
+  .zoom { position: fixed; inset: 0; background: rgba(0,0,0,.8); z-index: 50; display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
+  .zoom img { max-width: 92vw; max-height: 88vh; border-radius: 16px; }
+  @media (max-width: 560px) { .fundo-linha { grid-template-columns: 1fr; } .conv { grid-template-columns: 72px 1fr; } .conv .foto, .conv .sem-foto { width: 72px; height: 72px; } }
+</style>
+</head>
+<body>
+<canvas id="neve" aria-hidden="true"></canvas>
+<main>
+  <section class="cartao login" id="telaLogin" hidden>
+    <div style="text-align:center;font-size:4rem">🪞</div>
+    <h2>Área dos pais</h2>
+    <p class="dica" style="text-align:center">Só quem sabe a palavra mágica entra 😉</p>
+    <form id="formLogin">
+      <label>Usuário <input name="usuario" autocomplete="username" required></label>
+      <label>Senha <input name="senha" type="password" autocomplete="current-password" required></label>
+      <p class="erro" id="erroLogin" role="alert"></p>
+      <button class="botao grande">Entrar ✨</button>
+    </form>
+    <p style="text-align:center"><a href="/">← Voltar ao convite</a></p>
+  </section>
+
+  <div id="painel" hidden>
+    <div class="topo">
+      <h1>🍎 Confirmações</h1>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="botao claro" id="atualizar">🔄 Atualizar</button>
+        <button class="botao claro" id="btnFundo">🖼️ Trocar fundo</button>
+        <input type="file" id="arqFundo" accept="image/*" hidden>
+        <a class="botao claro" href="/api/admin/planilha.csv">📥 Baixar planilha</a>
+        <button class="botao" id="sair">Sair</button>
+      </div>
+    </div>
+
+    <div class="totais">
+      <div class="total" style="background:var(--verde)"><b id="tFamilias">0</b><span>famílias vão</span></div>
+      <div class="total" style="background:var(--azul)"><b id="tAdultos">0</b><span>adultos</span></div>
+      <div class="total" style="background:var(--lilas)"><b id="tCriancas">0</b><span>crianças</span></div>
+      <div class="total" style="background:var(--vermelho)"><b id="tPessoas">0</b><span>pessoas no total</span></div>
+      <div class="total" style="background:var(--rosa)"><b id="tNao">0</b><span>não vão</span></div>
+    </div>
+
+    <section class="cartao" id="painelFundo" style="text-align:left">
+      <h2 style="text-align:center">🖼️ Fundo do convite</h2>
+      <div class="fundo-linha">
+        <div class="fundo-previa" id="fundoPrevia" style="background-image:url(fundo-padrao.jpg)"></div>
+        <div>
+          <p class="dica">Escolha uma imagem do seu computador ou celular. De preferência <b>grande e deitada</b> (paisagem).</p>
+          <button class="botao" id="btnFundo2">📤 Enviar imagem</button>
+          <button class="botao claro" id="btnTirarFundo" hidden>Voltar ao padrão</button>
+          <p class="fala" id="fundoMsg"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="cartao" id="mural" hidden>
+      <h2>📷 Mural de selfies</h2>
+      <div class="mural" id="muralFotos"></div>
+    </section>
+
+    <section class="cartao" style="text-align:left">
+      <div class="barra">
+        <input id="busca" placeholder="🔍 Buscar por nome…">
+        <div class="filtros">
+          <button data-f="todos" class="ativo">Todos</button>
+          <button data-f="sim">Vão</button>
+          <button data-f="nao">Não vão</button>
+        </div>
+      </div>
+      <div class="lista" id="lista"></div>
+    </section>
+  </div>
+</main>
+
+<script>
+const $ = (s) => document.querySelector(s);
+let dados = [], filtro = 'todos';
+
+// neve
+(function () {
+  const cv = $('#neve'), c = cv.getContext('2d'); let f = [];
+  const t = () => { cv.width = innerWidth; cv.height = innerHeight; f = Array.from({ length: 70 }, () => ({ x: Math.random() * cv.width, y: Math.random() * cv.height, r: 1 + Math.random() * 3, v: .4 + Math.random() })); };
+  t(); addEventListener('resize', t);
+  (function l() { c.clearRect(0, 0, cv.width, cv.height); c.fillStyle = 'rgba(255,255,255,.8)'; for (const p of f) { p.y += p.v; if (p.y > cv.height) p.y = -5; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill(); } requestAnimationFrame(l); })();
+})();
+
+function el(tag, attrs = {}, ...filhos) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) k === 'class' ? e.className = v : e.setAttribute(k, v);
+  for (const f of filhos) if (f != null && f !== '') e.append(f);
+  return e;
+}
+
+async function iniciar() {
+  const s = await fetch('/api/admin/sessao').then((r) => r.json());
+  s.logado ? abrirPainel() : ($('#telaLogin').hidden = false);
+}
+
+$('#formLogin').onsubmit = async (e) => {
+  e.preventDefault();
+  const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
+  const j = await r.json();
+  if (!r.ok) { $('#erroLogin').textContent = j.erro; return; }
+  $('#telaLogin').hidden = true;
+  abrirPainel();
+};
+$('#sair').onclick = async () => { await fetch('/api/logout', { method: 'POST' }); location.reload(); };
+$('#atualizar').onclick = carregar;
+$('#busca').oninput = desenhar;
+document.querySelectorAll('.filtros button').forEach((b) => b.onclick = () => {
+  filtro = b.dataset.f;
+  document.querySelectorAll('.filtros button').forEach((x) => x.classList.toggle('ativo', x === b));
+  desenhar();
+});
+
+async function abrirPainel() { $('#painel').hidden = false; mostrarFundoAtual(); await carregar(); }
+
+async function carregar() {
+  const r = await fetch('/api/admin/confirmacoes');
+  if (r.status === 401) return location.reload();
+  dados = await r.json();
+  const vao = dados.filter((d) => d.vai);
+  const soma = (k) => vao.reduce((s, d) => s + Number(d[k] || 0), 0);
+  $('#tFamilias').textContent = vao.length;
+  $('#tAdultos').textContent = soma('adultos');
+  $('#tCriancas').textContent = soma('criancas');
+  $('#tPessoas').textContent = soma('adultos') + soma('criancas');
+  $('#tNao').textContent = dados.length - vao.length;
+  desenhar();
+  desenharMural();
+}
+
+function desenhar() {
+  const q = $('#busca').value.trim().toLowerCase();
+  const lista = $('#lista');
+  lista.replaceChildren();
+  const vis = dados.filter((d) =>
+    (filtro === 'todos' || (filtro === 'sim') === d.vai) &&
+    (!q || (d.nome + ' ' + (d.nomes_adultos || '') + ' ' + (d.nomes_criancas || '')).toLowerCase().includes(q)));
+  if (!vis.length) { lista.append(el('div', { class: 'vazio' }, dados.length ? 'Ninguém encontrado 🔍' : 'Ainda não chegou nenhuma confirmação. Compartilhe o link! 💌')); return; }
+  for (const d of vis) {
+    const tel = (d.telefone || '').replace(/\D/g, '');
+    const zap = tel.length >= 10 ? el('a', { class: 'zap', href: 'https://wa.me/' + (tel.length <= 11 ? '55' + tel : tel), target: '_blank', rel: 'noopener' }, '💬 ' + d.telefone) : (d.telefone || '');
+    const apagar = el('button', { class: 'apagar', title: 'Apagar', 'aria-label': 'Apagar confirmação' }, '🗑️');
+    apagar.onclick = async () => {
+      if (!confirm(`Apagar a resposta de "${d.nome}"?`)) return;
+      await fetch('/api/admin/confirmacoes/' + d.id, { method: 'DELETE' });
+      carregar();
+    };
+    let foto;
+    if (d.tem_selfie) {
+      foto = el('img', { class: 'foto', src: '/api/admin/selfie/' + d.id, alt: 'Selfie de ' + d.nome, loading: 'lazy' });
+      foto.onclick = () => ampliar(foto.src);
+    } else foto = el('div', { class: 'sem-foto' }, '🙂');
+    lista.append(el('div', { class: 'conv' + (d.vai ? '' : ' nao') }, foto, el('div', {},
+      apagar,
+      el('h3', {}, d.nome),
+      el('span', { class: 'tag ' + (d.vai ? 'sim' : 'nao') }, d.vai ? '🥳 Vai' : '🥺 Não vai'),
+      d.vai ? el('span', { class: 'tag', style: 'background:#eef' }, `👩 ${d.adultos} · 🧒 ${d.criancas}`) : '',
+      d.nomes_adultos ? el('p', {}, '👩 Também vêm: ' + d.nomes_adultos) : '',
+      d.nomes_criancas ? el('p', {}, '🧒 Crianças: ' + d.nomes_criancas) : '',
+      zap ? el('p', {}, zap) : '',
+      d.mensagem ? el('p', { class: 'msg' }, '💌 “' + d.mensagem + '”') : '',
+      el('p', { class: 'data' }, new Date(d.criado_em).toLocaleString('pt-BR'))
+    )));
+  }
+}
+
+function desenharMural() {
+  const fotos = dados.filter((d) => d.tem_selfie);
+  $('#mural').hidden = !fotos.length;
+  $('#muralFotos').replaceChildren(...fotos.map((d) => {
+    const img = el('img', { src: '/api/admin/selfie/' + d.id, alt: 'Selfie de ' + d.nome, loading: 'lazy' });
+    img.onclick = () => ampliar(img.src);
+    return el('figure', {}, img, el('figcaption', {}, (d.vai ? '🥳 ' : '🥺 ') + d.nome.split(' ')[0]));
+  }));
+}
+
+function ampliar(src) {
+  const z = el('div', { class: 'zoom' }, el('img', { src, alt: '' }));
+  z.onclick = () => z.remove();
+  document.body.append(z);
+}
+
+// ---------- Fundo do convite ----------
+async function mostrarFundoAtual() {
+  const f = await fetch('/api/festa').then((r) => r.json());
+  const p = $('#fundoPrevia');
+  if (f.fundo) {
+    p.style.backgroundImage = `url("/api/fundo?v=${encodeURIComponent(f.fundo)}")`;
+    p.textContent = '';
+    $('#btnTirarFundo').hidden = false;
+  } else {
+    p.style.backgroundImage = 'url("fundo-padrao.jpg")';
+    p.textContent = '';
+    $('#btnTirarFundo').hidden = true;
+  }
+}
+$('#btnFundo').onclick = $('#btnFundo2').onclick = () => $('#arqFundo').click();
+$('#arqFundo').onchange = (e) => {
+  const arq = e.target.files[0];
+  if (!arq) return;
+  e.target.value = '';
+  $('#fundoMsg').textContent = '🪄 Enviando…';
+  const img = new Image();
+  img.onerror = () => { $('#fundoMsg').textContent = 'Não consegui abrir essa imagem 😕'; };
+  img.onload = async () => {
+    const max = 1920, k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    URL.revokeObjectURL(img.src);
+    const r = await fetch('/api/admin/fundo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ imagem: cv.toDataURL('image/jpeg', 0.85) }) });
+    const j = await r.json();
+    $('#fundoMsg').textContent = r.ok ? '✅ Fundo trocado! Abra o convite para ver.' : (j.erro || 'Erro ao enviar');
+    mostrarFundoAtual();
+  };
+  img.src = URL.createObjectURL(arq);
+};
+$('#btnTirarFundo').onclick = async () => {
+  if (!confirm('Voltar ao fundo padrão?')) return;
+  await fetch('/api/admin/fundo', { method: 'DELETE' });
+  $('#fundoMsg').textContent = 'Fundo padrão de volta.';
+  mostrarFundoAtual();
+};
+iniciar();
+</script>
+</body>
+</html>

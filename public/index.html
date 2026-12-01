@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aniversário encantado 🍎</title>
+<meta name="description" content="Confirme sua presença na festa encantada!">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍎</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Pacifico&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body class="com-fundo abrindo">
+
+<!-- ===== Abertura com vídeo ===== -->
+<div id="abertura" class="abertura">
+  <div id="magia" class="magia" aria-hidden="true"></div>
+  <div id="aberturaConvite" class="abertura-convite">
+    <picture class="branca-abertura"><source srcset="branca.webp" type="image/webp"><img src="branca.png" alt="Branca de Neve"></picture>
+    <div class="abertura-placa">
+      <p class="abertura-sub">✨ Você recebeu um ✨</p>
+      <h1 class="abertura-titulo" id="aberturaTitulo" aria-label="convite mágico">convite mágico</h1>
+      <button id="btnAbrir" class="botao grande btn-magico">🪄 Abrir o convite</button>
+      <p class="abertura-dica"><span class="alto">🔊</span> Aumente o som!</p>
+    </div>
+  </div>
+  <video id="videoAbertura" src="video-princesa.mp4" poster="video-princesa.jpg" playsinline preload="auto" hidden></video>
+  <button id="btnPular" class="pular" hidden>Pular ⏭</button>
+</div>
+
+<canvas id="neve" aria-hidden="true"></canvas>
+<button id="som" class="som" title="Ligar/desligar sons" aria-label="Ligar ou desligar sons">🔔</button>
+<div id="passaros" aria-hidden="true"></div>
+
+<main>
+  <!-- ===== Capa ===== -->
+  <header class="capa">
+    <img class="castelo-foto" src="castelo.jpg" alt="Castelo encantado">
+    <p class="era">Era uma vez…</p>
+    <h1><span>o aniversário de</span><strong id="nome">…</strong></h1>
+    <div class="capa-linha">
+      <picture class="branca-capa"><source srcset="branca.webp" type="image/webp"><img src="branca.png" alt="Branca de Neve"></picture>
+      <div class="idade" id="idadeSelo"><span id="idade">?</span><small>aninhos</small></div>
+    </div>
+    <a class="botao grande" href="#confirmar">💌 Confirmar presença</a>
+  </header>
+
+  <!-- ===== Informações ===== -->
+  <section class="cartao infos-cartao">
+    <h2>📜 Informações</h2>
+    <div class="infos">
+      <div class="info"><span>📅</span><div><b id="iData"></b><small id="iHora"></small></div></div>
+      <div class="info"><span>🏰</span><div><b id="iLocal"></b><small id="iEnd"></small></div></div>
+    </div>
+    <p class="falta">Faltam</p>
+    <div class="contagem" id="contagem">
+      <div><b id="cDias">0</b><span>dias</span></div>
+      <div><b id="cHoras">0</b><span>horas</span></div>
+      <div><b id="cMin">0</b><span>min</span></div>
+      <div><b id="cSeg">0</b><span>seg</span></div>
+    </div>
+    <div class="infos-botoes">
+      <a class="botao" id="iMapa" target="_blank" rel="noopener">🗺️ Como chegar</a>
+      <button class="botao claro" id="iAgenda">📲 Salvar na agenda</button>
+    </div>
+    <button class="link-galeria" id="reverVideo">🎬 Ver o vídeo de novo</button>
+  </section>
+
+  <!-- ===== Formulário ===== -->
+  <section class="cartao pergaminho" id="confirmar">
+    <h2>💌 Confirme sua presença</h2>
+    <p class="dica">Responda até <b id="prazo"></b>, por favor!</p>
+
+    <div id="jaConfirmou" class="aviso" hidden></div>
+
+    <form id="form" novalidate>
+      <div class="escolha" role="radiogroup" aria-label="Você vai à festa?">
+        <button type="button" class="opcao sim" data-vai="true" role="radio" aria-checked="false">
+          <span class="emoji">🥳</span>Oba! Eu vou!
+        </button>
+        <button type="button" class="opcao nao" data-vai="false" role="radio" aria-checked="false">
+          <span class="emoji">🥺</span>Não vou poder
+        </button>
+      </div>
+
+      <label>Seu nome (responsável)
+        <input name="nome" maxlength="80" autocomplete="name" placeholder="Ex.: Maria Souza" required>
+      </label>
+      <label>WhatsApp <small>(opcional)</small>
+        <input name="telefone" maxlength="30" inputmode="tel" autocomplete="tel" placeholder="(11) 99999-9999">
+      </label>
+
+      <div id="blocoVai">
+        <div class="contadores">
+          <div class="contador">
+            <span>👩 Adultos</span>
+            <div><button type="button" data-alvo="adultos" data-d="-1" aria-label="Menos um adulto">−</button>
+              <output id="adultos">1</output>
+              <button type="button" data-alvo="adultos" data-d="1" aria-label="Mais um adulto">+</button></div>
+          </div>
+          <div class="contador">
+            <span>🧒 Crianças</span>
+            <div><button type="button" data-alvo="criancas" data-d="-1" aria-label="Menos uma criança">−</button>
+              <output id="criancas">1</output>
+              <button type="button" data-alvo="criancas" data-d="1" aria-label="Mais uma criança">+</button></div>
+          </div>
+        </div>
+        <div id="listaAdultos" class="nomes-lista"></div>
+        <div id="listaCriancas" class="nomes-lista"></div>
+      </div>
+
+      <label>Recadinho para a aniversariante 💖 <small>(opcional)</small>
+        <textarea name="mensagem" maxlength="500" rows="2" placeholder="Parabéns, princesa!"></textarea>
+      </label>
+      <input name="site" class="armadilha" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+      <!-- ===== Selfie obrigatória ===== -->
+      <div class="selfie-bloco">
+        <h3>🪞 Selfie para o espelho mágico</h3>
+        <p class="dica" id="selfieDica">O espelho só libera a entrada no bosque depois de ver seu rostinho! 📸</p>
+        <div class="moldura" id="moldura">
+          <video id="video" playsinline muted autoplay hidden></video>
+          <img id="fotoPrevia" alt="Sua selfie" hidden>
+          <span id="enfeiteAoVivo" class="enfeite-vivo" hidden></span>
+          <span id="guiaRosto" class="guia-rosto" hidden></span>
+          <button type="button" id="selfieVazio" class="selfie-vazio"><span>📸</span>Toque para abrir a câmera</button>
+          <div id="contagemFoto" class="contagem-foto" hidden></div>
+          <div id="flash" class="flash"></div>
+        </div>
+        <div class="enfeites" id="enfeites" hidden></div>
+        <div class="selfie-botoes">
+          <button type="button" class="botao" id="btnFoto" hidden>📸 Tirar foto!</button>
+          <button type="button" class="botao claro" id="btnOutra" hidden>🔄 Tirar outra</button>
+          <button type="button" class="link-galeria" id="btnGaleria">ou escolher uma foto da galeria</button>
+        </div>
+        <p id="veredito" class="fala" aria-live="polite"></p>
+        <input type="file" accept="image/*" capture="user" id="arquivoFoto" hidden>
+      </div>
+
+      <p id="erro" class="erro" role="alert"></p>
+      <button class="botao grande" id="enviar" type="submit">✨ Enviar confirmação</button>
+    </form>
+
+    <div id="obrigado" class="obrigado" hidden>
+      <div class="grande-emoji">🍎</div>
+      <h3 id="obrigadoTitulo"></h3>
+      <p id="obrigadoTexto"></p>
+      <button class="botao claro" id="pararMusica" hidden>🔇 Parar música</button>
+      <button class="botao claro" id="outra">Confirmar outra família</button>
+    </div>
+  </section>
+
+  <footer>Feito com 💖 e um pouquinho de magia · <a href="/admin">Área dos pais</a></footer>
+</main>
+
+<audio id="musica" src="eu-vou.mp3" preload="auto"></audio>
+<div id="confete" aria-hidden="true"></div>
+<script src="app.js"></script>
+</body>
+</html>
