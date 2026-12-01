@@ -506,3 +506,20 @@ body.com-fundo h1 strong, h1 strong {
   #videoAbertura:not([hidden]) ~ .dica-deitar { display: block; position: absolute; z-index: 3; top: max(24px, 8vh); left: 0; right: 0;
     margin: 0; text-align: center; color: #fff; font-weight: 700; font-size: 1.15rem; text-shadow: 0 2px 8px #000; animation: pulsa 2s ease-in-out infinite; }
 }
+
+/* botão menor "Clique aqui para ampliar a tela"; Pular vai para o canto de cima */
+.ligar-som { font-size: clamp(.9rem, 3.8vw, 1.05rem); padding: 9px 18px; gap: 6px; border-width: 2px;
+  box-shadow: 0 0 0 4px rgba(255,255,255,.2), 0 0 18px rgba(255,210,63,.6); }
+.ligar-som span { font-size: 1.25em; }
+.abertura .pular { top: max(14px, env(safe-area-inset-top)); bottom: auto; right: 14px; font-size: .95rem; padding: 7px 14px; }
+@media (orientation: portrait) and (max-width: 700px) {
+  #videoAbertura:not([hidden]) ~ .dica-deitar { top: max(64px, 10vh); }
+}
+/* aviso para virar o celular de volta */
+.aviso-virar { position: fixed; inset: 0; z-index: 300; display: flex; align-items: center; justify-content: center;
+  background: rgba(20,28,92,.92); color: #fff; text-align: center; padding: 20px; }
+.aviso-virar > div { max-width: 420px; }
+.aviso-virar .cel { display: block; font-size: 3.4rem; animation: girarCel 1.8s ease-in-out infinite; }
+.aviso-virar b { display: block; font-size: 1.5rem; margin: 8px 0 4px; color: #ffd23f; }
+.aviso-virar p { margin: 0 0 14px; font-size: 1.1rem; }
+@keyframes girarCel { 0%, 20% { transform: rotate(90deg); } 60%, 100% { transform: rotate(0deg); } }

@@ -37,7 +37,7 @@
     </div>
   </div>
   <video id="videoAbertura" src="convite.mp4" poster="convite.jpg" playsinline preload="auto" hidden></video>
-  <button id="btnLigarSom" class="ligar-som" hidden><span>🔊</span>Toque para ver com som</button>
+  <button id="btnLigarSom" class="ligar-som" hidden><span>👆</span>Clique aqui para ampliar a tela</button>
   <p class="dica-deitar" aria-hidden="true">📱 Vire o celular para ver maior ↻</p>
   <button id="btnPular" class="pular" hidden>Pular ⏭</button>
 </div>
@@ -176,6 +176,10 @@
 <audio id="musica" src="eu-vou.mp3" preload="auto"></audio>
 <audio id="musicaFundo" src="fundo.mp3" loop preload="auto"></audio>
 <div id="confete" aria-hidden="true"></div>
+<div id="avisoVirar" class="aviso-virar" hidden>
+  <div><span class="cel">📱</span><b>Vire o celular de volta</b><p>Deixe o celular em pé para fazer a confirmação 💌</p>
+  <button class="botao" id="okVirar">Ok!</button></div>
+</div>
 <script src="app.js"></script>
 </body>
 </html>

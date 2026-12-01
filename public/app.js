@@ -681,10 +681,17 @@ function entrarTelaCheia() {
     p?.then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
   } catch (e) {}
 }
+// Depois do vídeo: se o celular estiver deitado, pede para virar de volta (em pé) para confirmar
+const deitado = matchMedia('(orientation: landscape) and (pointer: coarse)');
+function avisarVirar() { $('#avisoVirar').hidden = !deitado.matches; }
+deitado.addEventListener?.('change', () => { if (!deitado.matches) $('#avisoVirar').hidden = true; });
+$('#okVirar').onclick = () => { $('#avisoVirar').hidden = true; };
 function fecharAbertura() {
   vAb.pause();
   $('#btnLigarSom').hidden = true;
   sairTelaCheia();
+  try { screen.orientation?.unlock?.(); } catch (e) {}
+  setTimeout(avisarVirar, 600);
   abertura.classList.add('saindo');
   document.body.classList.remove('abrindo');
   setTimeout(() => { abertura.hidden = true; abertura.classList.remove('saindo'); }, 800);
