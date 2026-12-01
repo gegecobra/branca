@@ -231,13 +231,15 @@ app.delete('/api/admin/fundo', exigeAdmin, async (req, res) => {
 });
 // ---------------- Relatório em PDF com as selfies ----------------
 app.get('/api/admin/relatorio.pdf', exigeAdmin, async (req, res) => {
-  const PDFDocument = require('pdfkit');
-  // No Vercel o pdfkit não acha as fontes sozinho: carregamos as usadas de forma explícita
-  PDFDocument.registerStdFonts(
-    require('pdfkit/standard-fonts/Helvetica'),
-    require('pdfkit/standard-fonts/HelveticaBold'),
-    require('pdfkit/standard-fonts/HelveticaOblique'),
-  );
+  // pdfkit usa módulos modernos (ESM): no Vercel precisa de import(), não de require().
+  // As fontes também são carregadas de forma explícita, senão o Vercel não as inclui.
+  const { default: PDFDocument, registerStdFonts } = await import('pdfkit');
+  const [h, hb, ho] = await Promise.all([
+    import('pdfkit/standard-fonts/Helvetica'),
+    import('pdfkit/standard-fonts/HelveticaBold'),
+    import('pdfkit/standard-fonts/HelveticaOblique'),
+  ]);
+  registerStdFonts(h.default, hb.default, ho.default);
   // ordem alfabética facilita conferir na porta; tira emojis (as fontes do PDF não têm)
   const semEmoji = (t) => String(t ?? '').replace(/[^\x20-\xFF–—‘’“”•…]/g, '').replace(/\s+/g, ' ').trim();
   const lista = (await store.list())
