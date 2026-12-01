@@ -498,16 +498,23 @@ carregarFesta();
 
 // ================= MÚSICA "EU VOU" =================
 const musica = $('#musica');
+// iPhone/Safari só deixa tocar som e vídeo no MOMENTO do toque. Por isso a música e o vídeo
+// começam já no toque em "Enviar" (antes da resposta do servidor), e não depois.
 function destravarMusica() {
-  // toca mudo por um instante dentro do clique, para o celular liberar o som depois
-  musica.muted = true;
-  musica.play().catch(() => {});
-}
-function tocarMusica() {
-  musica.currentTime = 0;
   musica.muted = false;
   musica.volume = 1;
+  try { musica.currentTime = 0; } catch (e) {}
   musica.play().catch(() => {});
+  // o vídeo fica "presente mas recolhido" (Safari não inicia vídeo escondido)
+  const v = $('#videoAnoes'), caixa = $('#caixaAnoes');
+  caixa.classList.add('recolhido');
+  caixa.hidden = false;
+  v.muted = true;
+  v.play().catch(() => {});
+}
+function tocarMusica() {
+  // se o toque já iniciou a música, só continua; senão tenta tocar agora
+  if (musica.paused) { musica.muted = false; musica.play().catch(() => {}); }
   $('#pararMusica').hidden = false;
 }
 function pararMusica() {
@@ -709,12 +716,14 @@ function mostrarAnoes() {
   const v = $('#videoAnoes');
   $('#obrigado .grande-emoji').hidden = true;
   $('#caixaAnoes').hidden = false;
-  v.currentTime = 0;
-  v.play().catch(() => {});
+  $('#caixaAnoes').classList.remove('recolhido');
+  try { v.currentTime = 0; } catch (e) {}
+  if (v.paused) v.play().catch(() => {});
 }
 function esconderAnoes() {
   $('#videoAnoes').pause();
   $('#caixaAnoes').hidden = true;
+  $('#caixaAnoes').classList.remove('recolhido');
   $('#obrigado .grande-emoji').hidden = false;
 }
 // quando a música termina, o vídeo para junto

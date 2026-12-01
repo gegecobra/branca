@@ -476,3 +476,4 @@ body.com-fundo h1 strong, h1 strong {
   border: 6px solid var(--amarelo); box-shadow: 0 0 0 4px #fff, 0 10px 24px rgba(0,0,0,.25), 0 0 30px rgba(255,210,63,.6);
   animation: surge .8s ease-out both; background: #000; }
 .video-anoes video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.video-anoes.recolhido { height: 0; margin: 0; border-width: 0; box-shadow: none; animation: none; }
