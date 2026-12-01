@@ -232,6 +232,12 @@ app.delete('/api/admin/fundo', exigeAdmin, async (req, res) => {
 // ---------------- Relatório em PDF com as selfies ----------------
 app.get('/api/admin/relatorio.pdf', exigeAdmin, async (req, res) => {
   const PDFDocument = require('pdfkit');
+  // No Vercel o pdfkit não acha as fontes sozinho: carregamos as usadas de forma explícita
+  PDFDocument.registerStdFonts(
+    require('pdfkit/standard-fonts/Helvetica'),
+    require('pdfkit/standard-fonts/HelveticaBold'),
+    require('pdfkit/standard-fonts/HelveticaOblique'),
+  );
   // ordem alfabética facilita conferir na porta; tira emojis (as fontes do PDF não têm)
   const semEmoji = (t) => String(t ?? '').replace(/[^\x20-\xFF–—‘’“”•…]/g, '').replace(/\s+/g, ' ').trim();
   const lista = (await store.list())
@@ -345,6 +351,14 @@ app.get('/api/admin/planilha.csv', exigeAdmin, async (req, res) => {
   res.set('Content-Type', 'text/csv; charset=utf-8');
   res.set('Content-Disposition', 'attachment; filename="confirmacoes.csv"');
   res.send('﻿' + linhas.map((l) => l.map(cel).join(';')).join('\r\n'));
+});
+
+// Erros inesperados: registra no log e, na área do admin, mostra o motivo
+app.use((err, req, res, next) => {
+  console.error('Erro em', req.method, req.path, err);
+  if (res.headersSent) return res.end();
+  const motivo = req.path.startsWith('/api/admin') ? ` (${err.message})` : '';
+  res.status(500).json({ erro: 'Algo deu errado. Tente de novo.' + motivo });
 });
 
 module.exports = app;
