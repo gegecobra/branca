@@ -671,30 +671,66 @@ $('#pararMusica').onclick = pararMusica;
 
 // ================= ABERTURA COM VÍDEO =================
 const abertura = $('#abertura'), vAb = $('#videoAbertura');
+function sairTelaCheia() {
+  try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (e) {}
+}
+function entrarTelaCheia() {
+  // Android/computador: tela cheia de verdade e celular deitado. iPhone não deixa; lá o vídeo já ocupa a tela toda.
+  try {
+    const p = abertura.requestFullscreen?.({ navigationUI: 'hide' });
+    p?.then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
+  } catch (e) {}
+}
 function fecharAbertura() {
   vAb.pause();
+  $('#btnLigarSom').hidden = true;
+  sairTelaCheia();
   abertura.classList.add('saindo');
   document.body.classList.remove('abrindo');
   setTimeout(() => { abertura.hidden = true; abertura.classList.remove('saindo'); }, 800);
   confete(['✨', '⭐', '🍎', '👑'], 40);
 }
-function tocarAbertura() {
+// O botão "Pular" só aparece para quem já assistiu o convite inteiro uma vez neste aparelho
+const jaViuConvite = () => localStorage.getItem('viuConvite') === '1';
+// Com toque (comSom): começa do início, com som e em tela cheia
+function tocarAbertura(comSom = true) {
   abertura.hidden = false;
   document.body.classList.add('abrindo');
   $('#aberturaConvite').hidden = true;
   vAb.hidden = false;
-  $('#btnPular').hidden = false;
+  $('#btnPular').hidden = !jaViuConvite();
   vAb.currentTime = 0;
-  vAb.muted = false;
-  vAb.play().catch(() => { vAb.muted = true; vAb.play().catch(fecharAbertura); });
+  vAb.muted = !comSom;
+  $('#btnLigarSom').hidden = comSom;
+  if (comSom) entrarTelaCheia();
+  return vAb.play().catch(() => {
+    if (!comSom) throw new Error('sem autoplay');
+    vAb.muted = true; $('#btnLigarSom').hidden = false;
+    return vAb.play();
+  }).catch((e) => { if (comSom) fecharAbertura(); else throw e; });
 }
-$('#btnAbrir').onclick = () => { sons.magia(); tocarAbertura(); };
+// vídeo começou sem som (regra dos navegadores): um toque liga o som e recomeça do início
+function ligarSom() {
+  if (!vAb.muted) return;
+  tocarAbertura(true);
+}
+$('#btnLigarSom').onclick = (e) => { e.stopPropagation(); ligarSom(); };
+vAb.addEventListener('click', ligarSom);
+$('#btnAbrir').onclick = () => { sons.magia(); tocarAbertura(true); };
 $('#btnPular').onclick = fecharAbertura;
-vAb.addEventListener('ended', fecharAbertura);
-vAb.addEventListener('error', fecharAbertura);
-$('#reverVideo').onclick = tocarAbertura;
+vAb.addEventListener('ended', () => { localStorage.setItem('viuConvite', '1'); fecharAbertura(); });
+vAb.addEventListener('error', () => { if (!abertura.hidden && !vAb.hidden) fecharAbertura(); });
+$('#reverVideo').onclick = () => tocarAbertura(true);
 // Link com ?direto pula a abertura (útil para quem já viu o vídeo)
 if (new URLSearchParams(location.search).has('direto')) { abertura.hidden = true; document.body.classList.remove('abrindo'); }
+else {
+  // Assim que o link abre, o convite já começa a tocar (sem som até o primeiro toque).
+  // Se o celular bloquear até isso (ex.: modo economia de bateria), fica a tela "Abrir o convite".
+  tocarAbertura(false).catch(() => {
+    vAb.hidden = true; $('#btnLigarSom').hidden = true; $('#btnPular').hidden = true;
+    $('#aberturaConvite').hidden = false;
+  });
+}
 
 // ================= MAGIA DA ABERTURA =================
 (function () {
@@ -896,6 +932,12 @@ function atualizarFundo() {
 function liberarFundo() {
   if (fundoLiberado) return;
   fundoLiberado = true;
+  // iPhone: o áudio precisa "tocar" uma vez dentro do toque para poder tocar depois sozinho
+  if (fundoMus.paused) {
+    fundoMus.muted = true;
+    fundoMus.play().then(() => { fundoMus.pause(); fundoMus.muted = false; atualizarFundo(); })
+      .catch(() => { fundoMus.muted = false; });
+  }
   atualizarFundo();
 }
 addEventListener('pointerdown', liberarFundo, { capture: true });
