@@ -193,9 +193,77 @@ const VEREDITOS_NAO = [
   () => 'O espelho entendeu… mas vai sentir saudade! 🥺',
 ];
 let enfeite = ENFEITES[0];
-let selfie = null;
+let selfie = null;        // foto de quem responde (fotos.resp)
 let stream = null;
 const video = $('#video');
+// Uma foto para cada pessoa: 'resp' (quem responde), 'a2','a3'… (outros adultos), 'c1','c2'… (crianças)
+let fotos = {};
+let slotAtual = 'resp';
+let facing = 'user';      // 'user' = câmera da frente (selfie) · 'environment' = câmera de trás (foto normal)
+
+function pessoasDaFoto() {
+  const nomeResp = (form.nome.value || '').trim();
+  const lista = [{ chave: 'resp', tipo: 'resp', nome: nomeResp, curto: 'Você', emoji: '🙋' }];
+  if (vai !== false) {
+    document.querySelectorAll('#listaAdultos input').forEach((inp, i) =>
+      lista.push({ chave: 'a' + (i + 2), tipo: 'adulto', nome: inp.value.trim(), curto: `${i + 2}º adulto`, emoji: '👩' }));
+    document.querySelectorAll('#listaCriancas input').forEach((inp, i) =>
+      lista.push({ chave: 'c' + (i + 1), tipo: 'crianca', nome: inp.value.trim(), curto: `${i + 1}ª criança`, emoji: '🧒' }));
+  }
+  return lista;
+}
+const pessoaAtual = () => pessoasDaFoto().find((p) => p.chave === slotAtual) || pessoasDaFoto()[0];
+const primeiroNome = (p) => (p.nome ? p.nome.split(' ')[0] : p.curto);
+const faltando = () => pessoasDaFoto().filter((p) => !fotos[p.chave]);
+
+// Faixa de "carinhas" (uma por pessoa) para escolher de quem é a foto
+function desenharPessoas() {
+  const lista = pessoasDaFoto();
+  // pessoa removida no "−": a foto dela sai junto
+  for (const k of Object.keys(fotos)) if (k !== 'resp' && !lista.some((p) => p.chave === k)) delete fotos[k];
+  if (!lista.some((p) => p.chave === slotAtual)) selecionarSlot('resp');
+  const faixa = $('#fotosPessoas');
+  faixa.hidden = lista.length < 2;
+  faixa.replaceChildren(...lista.map((p) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'pessoa' + (p.chave === slotAtual ? ' atual' : '') + (fotos[p.chave] ? ' feita' : '');
+    b.setAttribute('aria-pressed', String(p.chave === slotAtual));
+    const rosto = document.createElement(fotos[p.chave] ? 'img' : 'span');
+    rosto.className = 'rosto';
+    if (fotos[p.chave]) { rosto.src = fotos[p.chave]; rosto.alt = ''; } else rosto.textContent = p.emoji;
+    const nome = document.createElement('small');
+    nome.textContent = p.chave === 'resp' ? 'Você' : primeiroNome(p);
+    b.append(rosto, nome);
+    b.onclick = () => { sons.clique(); selecionarSlot(p.chave); };
+    return b;
+  }));
+  const atual = pessoaAtual();
+  $('#fotoDe').hidden = lista.length < 2;
+  $('#fotoDe').textContent = atual.chave === 'resp' ? '📸 Agora: a sua selfie' : `📸 Agora: foto de ${atual.nome || 'o(a) ' + atual.curto}`;
+  atualizarProxima();
+}
+function atualizarProxima() {
+  const prox = faltando().find((p) => p.chave !== slotAtual);
+  const b = $('#btnProxima');
+  b.hidden = !fotos[slotAtual] || !prox || !!stream;
+  if (prox) { b.textContent = `➡️ Agora a foto de ${primeiroNome(prox)}`; b.dataset.chave = prox.chave; }
+}
+function selecionarSlot(chave) {
+  fecharCamera();
+  slotAtual = chave;
+  const f = fotos[chave];
+  $('#fotoPrevia').hidden = !f;
+  if (f) $('#fotoPrevia').src = f;
+  $('#selfieVazio').hidden = !!f;
+  $('#btnFoto').hidden = true;
+  $('#btnOutra').hidden = !f;
+  $('#enfeites').hidden = !f;
+  document.querySelector('.selfie-bloco').classList.toggle('selfie-ok', !!f);
+  $('#veredito').textContent = '';
+  if (pessoasDaFoto().length > 1) desenharPessoas();
+  else atualizarProxima();
+}
 
 ENFEITES.forEach((en, i) => {
   const b = document.createElement('button');
@@ -239,12 +307,16 @@ async function abrirCamera() {
   try {
     // resolução pequena: a foto final tem 480x480, não precisa de mais (bem mais leve em celular simples)
     stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 480 }, frameRate: { ideal: 20, max: 30 } },
+      video: { facingMode: facing, width: { ideal: 480 }, height: { ideal: 480 }, frameRate: { ideal: 20, max: 30 } },
       audio: false,
     });
     video.srcObject = stream;
     await video.play();
     window.cameraAtiva = true;
+    // descobre qual câmera abriu de verdade (alguns aparelhos ignoram o pedido)
+    const real = stream.getVideoTracks()[0]?.getSettings?.().facingMode;
+    if (real === 'user' || real === 'environment') facing = real;
+    video.classList.toggle('traseira', facing === 'environment');
     video.hidden = false;
     $('#fotoPrevia').hidden = true;
     $('#selfieVazio').hidden = true;
@@ -252,9 +324,14 @@ async function abrirCamera() {
     $('#enfeites').hidden = false;
     $('#btnFoto').hidden = false;
     $('#btnOutra').hidden = true;
+    $('#btnProxima').hidden = true;
+    mostrarVirar();
     posicionarEnfeite();
     $('#enfeiteAoVivo').style.fontSize = enfeite.t * $('#moldura').clientWidth + 'px';
-    dizer($('#veredito'), 'Escolha um enfeite e faça a sua melhor pose! 😁');
+    const p = pessoaAtual();
+    dizer($('#veredito'), p.chave === 'resp'
+      ? 'Escolha um enfeite e faça a sua melhor pose! 😁'
+      : `Hora da foto de ${primeiroNome(p)}! Escolha um enfeite 😁`);
   } catch (e) {
     fecharCamera();
     if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) {
@@ -269,7 +346,8 @@ async function abrirCamera() {
 }
 // Navegadores sem câmera ao vivo (ex.: navegador dentro de alguns apps): abre a câmera do próprio celular
 function semCameraAoVivo() {
-  dizer($('#veredito'), 'Vamos usar a câmera do celular! Tire sua selfie 📸');
+  dizer($('#veredito'), 'Vamos usar a câmera do celular! Tire a foto 📸');
+  $('#arquivoFoto').setAttribute('capture', facing === 'environment' ? 'environment' : 'user');
   $('#arquivoFoto').click();
 }
 function fecharCamera() {
@@ -279,11 +357,30 @@ function fecharCamera() {
   video.hidden = true;
   $('#guiaRosto').hidden = true;
   $('#enfeiteAoVivo').hidden = true;
+  $('#btnVirar').hidden = true;
+}
+// Botão "Virar câmera": só aparece se o aparelho tiver mais de uma câmera
+let temDuasCameras = null;
+async function mostrarVirar() {
+  if (temDuasCameras === null) {
+    try {
+      const d = await navigator.mediaDevices.enumerateDevices();
+      temDuasCameras = d.filter((x) => x.kind === 'videoinput').length > 1;
+    } catch (e) { temDuasCameras = true; }
+  }
+  $('#btnVirar').hidden = !stream || !temDuasCameras;
+}
+async function virarCamera() {
+  facing = facing === 'user' ? 'environment' : 'user';
+  sons.pulo();
+  fecharCamera();
+  await abrirCamera();
 }
 
 // Monta a foto final: rosto + enfeite + faixa "Convidado VIP"
-function montarFoto(fonte, largura, altura, espelhar) {
-  const T = 480, cv = document.createElement('canvas');
+// (fotos das outras pessoas saem um pouco menores, para o envio ficar leve)
+function montarFoto(fonte, largura, altura, espelhar, T = 480, faixaTexto) {
+  const k = T / 480, cv = document.createElement('canvas');
   cv.width = cv.height = T;
   const c = cv.getContext('2d');
   const s = Math.min(largura, altura);
@@ -298,17 +395,30 @@ function montarFoto(fonte, largura, altura, espelhar) {
   }
   // faixa
   c.fillStyle = vai === false ? 'rgba(80,110,220,.9)' : 'rgba(224,30,55,.9)';
-  c.beginPath(); c.roundRect(30, T - 70, T - 60, 50, 25); c.fill();
-  c.fillStyle = '#fff'; c.font = 'bold 22px Fredoka, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillText(vai === false ? '💙 Vou sentir saudade!' : `👑 Convidado VIP · ${festa.aniversariante}`, T / 2, T - 45);
+  c.beginPath(); c.roundRect(30 * k, T - 70 * k, T - 60 * k, 50 * k, 25 * k); c.fill();
+  c.fillStyle = '#fff'; c.font = `bold ${Math.round(22 * k)}px Fredoka, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText(faixaTexto || (vai === false ? '💙 Vou sentir saudade!' : `👑 Convidado VIP · ${festa.aniversariante}`), T / 2, T - 45 * k, T - 80 * k);
   // moldura dourada
-  c.lineWidth = 14; c.strokeStyle = '#ffd23f';
-  c.strokeRect(7, 7, T - 14, T - 14);
+  c.lineWidth = 14 * k; c.strokeStyle = '#ffd23f';
+  c.strokeRect(7 * k, 7 * k, T - 14 * k, T - 14 * k);
   return cv.toDataURL('image/jpeg', 0.8);
 }
+// Foto da pessoa atual, no tamanho e com a faixa certos
+function fotoDaPessoa(fonte, largura, altura, espelhar) {
+  const p = pessoaAtual();
+  if (p.chave === 'resp') return montarFoto(fonte, largura, altura, espelhar);
+  const faixa = p.tipo === 'crianca' ? `🧒 ${p.nome ? primeiroNome(p) + ' · ' : ''}Convidado VIP` : `👑 ${p.nome ? primeiroNome(p) + ' · ' : ''}Convidado VIP`;
+  return montarFoto(fonte, largura, altura, espelhar, 360, faixa);
+}
 
+const VEREDITOS_CRIANCA = [
+  () => 'Que fofura! O espelho aprovou na hora! 🧒✨',
+  () => 'Os sete anões já querem brincar com essa criança! ⛏️😄',
+  () => 'Princesa ou príncipe confirmado no bosque! 👑',
+];
 function mostrarSelfie(dataUrl) {
-  selfie = dataUrl;
+  fotos[slotAtual] = dataUrl;
+  selfie = fotos.resp || null;
   $('#fotoPrevia').src = dataUrl;
   $('#fotoPrevia').hidden = false;
   $('#selfieVazio').hidden = true;
@@ -316,11 +426,16 @@ function mostrarSelfie(dataUrl) {
   $('#btnOutra').hidden = false;
   $('#enfeites').hidden = false;
   document.querySelector('.selfie-bloco').classList.add('selfie-ok');
-  const lista = vai === false ? VEREDITOS_NAO : VEREDITOS_SIM;
-  dizer($('#veredito'), lista[Math.floor(Math.random() * lista.length)]());
+  const lista = vai === false ? VEREDITOS_NAO : pessoaAtual().tipo === 'crianca' ? VEREDITOS_CRIANCA : VEREDITOS_SIM;
+  let fala = lista[Math.floor(Math.random() * lista.length)]();
+  const resta = faltando().length;
+  if (resta) fala += ` · Falta${resta > 1 ? 'm' : ''} ${resta} foto${resta > 1 ? 's' : ''}!`;
+  else if (pessoasDaFoto().length > 1) fala += ' · Todas as fotos prontas! 🎉';
+  dizer($('#veredito'), fala);
   sons.magia();
   brilhosEm($('#moldura'), ['✨', '⭐', '💖', '👑'], 12);
   $('#erro').textContent = '';
+  desenharPessoas();
 }
 
 async function tirarFoto() {
@@ -339,7 +454,8 @@ async function tirarFoto() {
   const flash = $('#flash');
   flash.classList.remove('ativo'); void flash.offsetWidth; flash.classList.add('ativo');
   nota(2000, 0.05, 'square', 0.1);
-  const foto = montarFoto(video, video.videoWidth, video.videoHeight, true);
+  // câmera da frente sai espelhada (como no espelho); a de trás sai normal
+  const foto = fotoDaPessoa(video, video.videoWidth, video.videoHeight, facing === 'user');
   cont.hidden = true;
   $('#btnFoto').disabled = false;
   fecharCamera();
@@ -348,13 +464,26 @@ async function tirarFoto() {
 
 $('#selfieVazio').onclick = abrirCamera;
 $('#btnFoto').onclick = tirarFoto;
-$('#btnOutra').onclick = () => { selfie = null; document.querySelector('.selfie-bloco').classList.remove('selfie-ok'); abrirCamera(); };
+$('#btnVirar').onclick = virarCamera;
+$('#btnOutra').onclick = () => {
+  delete fotos[slotAtual];
+  selfie = fotos.resp || null;
+  document.querySelector('.selfie-bloco').classList.remove('selfie-ok');
+  desenharPessoas();
+  abrirCamera();
+};
+$('#btnProxima').onclick = () => {
+  const chave = $('#btnProxima').dataset.chave;
+  if (!chave) return;
+  selecionarSlot(chave);
+  abrirCamera();
+};
 $('#arquivoFoto').onchange = (e) => {
   const arq = e.target.files[0];
   if (!arq) return;
   fecharCamera();
   const img = new Image();
-  img.onload = () => { mostrarSelfie(montarFoto(img, img.naturalWidth, img.naturalHeight, false)); URL.revokeObjectURL(img.src); };
+  img.onload = () => { mostrarSelfie(fotoDaPessoa(img, img.naturalWidth, img.naturalHeight, false)); URL.revokeObjectURL(img.src); };
   img.onerror = () => dizer($('#veredito'), 'Essa imagem não abriu. Tente outra 🙂');
   img.src = URL.createObjectURL(arq);
   e.target.value = '';
@@ -377,6 +506,7 @@ document.querySelectorAll('.opcao').forEach((op) => {
       : 'Mesmo sem ir, o espelho quer uma selfie com sua cara mais triste! 🥺📸';
     if (vai) { sons.festa(); brilhosEm(op, ['🎉', '🥳', '✨'], 10); } else { sons.triste(); brilhosEm(op, ['💧', '💙'], 5); }
     $('#erro').textContent = '';
+    desenharPessoas();
   };
 });
 document.querySelectorAll('.contador button').forEach((b) => {
@@ -403,8 +533,12 @@ form.onsubmit = async (e) => {
     const vazio = document.querySelector('.nomes-lista input:placeholder-shown');
     if (vazio) { erro.textContent = 'Preencha o nome de cada pessoa que vem 🙂'; vazio.focus(); return; }
   }
-  if (!selfie) {
-    erro.textContent = 'Opa! Falta a selfie para o espelho mágico 📸';
+  const semFoto = faltando()[0];
+  if (semFoto) {
+    if (semFoto.chave !== slotAtual) selecionarSlot(semFoto.chave);
+    erro.textContent = semFoto.chave === 'resp'
+      ? 'Opa! Falta a sua selfie para o espelho mágico 📸'
+      : `Opa! Falta a foto de ${semFoto.nome || 'o(a) ' + semFoto.curto} 📸`;
     document.querySelector('.selfie-bloco').scrollIntoView({ behavior: 'smooth', block: 'center' });
     const m = $('#moldura');
     m.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-4deg)' }, { transform: 'rotate(4deg)' }, { transform: 'rotate(0)' }], { duration: 400, iterations: 2 });
@@ -415,10 +549,11 @@ form.onsubmit = async (e) => {
   const btn = $('#enviar');
   btn.disabled = true; btn.textContent = '🪄 Enviando…';
   if (vai) destravarMusica();
+  const fotosExtras = pessoasDaFoto().filter((p) => p.chave !== 'resp').map((p) => ({ nome: p.nome, foto: fotos[p.chave] }));
   try {
     const r = await fetch('/api/confirmar', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...dados, vai, adultos: qtd.adultos, criancas: qtd.criancas, nomesAdultos, nomesCriancas, selfie }),
+      body: JSON.stringify({ ...dados, vai, adultos: qtd.adultos, criancas: qtd.criancas, nomesAdultos, nomesCriancas, selfie, fotosExtras }),
     });
     const j = await r.json();
     if (!r.ok) throw new Error(j.erro || 'Erro ao enviar');
@@ -440,6 +575,12 @@ function mostrarObrigado(nome, foi) {
   let foto = $('#obrigado img');
   if (!foto) { foto = document.createElement('img'); foto.alt = 'Sua selfie'; $('#obrigadoTexto').after(foto); }
   foto.src = selfie;
+  // fotinhas da família logo abaixo
+  let familia = $('#obrigado .fotos-familia');
+  if (!familia) { familia = document.createElement('div'); familia.className = 'fotos-familia'; foto.after(familia); }
+  familia.replaceChildren(...(foi ? pessoasDaFoto().filter((p) => p.chave !== 'resp' && fotos[p.chave]) : []).map((p) => {
+    const i = document.createElement('img'); i.src = fotos[p.chave]; i.alt = 'Foto de ' + (p.nome || p.curto); return i;
+  }));
   if (foi) {
     $('#obrigadoTitulo').textContent = `Oba, ${primeiro}!`;
     $('#obrigadoTexto').textContent = `Sua presença está confirmada! ${festa.aniversariante} vai ficar muito feliz. Te esperamos no bosque encantado! 🏰`;
@@ -467,7 +608,9 @@ $('#outra').onclick = () => {
   document.querySelectorAll('.opcao').forEach((o) => o.setAttribute('aria-checked', 'false'));
   $('#blocoVai').classList.remove('oculto');
   selfie = null;
+  fotos = {}; slotAtual = 'resp';
   fecharCamera();
+  desenharPessoas();
   $('#fotoPrevia').hidden = true;
   $('#selfieVazio').hidden = false;
   $('#btnOutra').hidden = true;
@@ -630,6 +773,10 @@ function ajustarCampos(caixa, total, inicio, rotulo, emoji, exemplo) {
   for (let i = atuais.length - 1; i >= total; i--) atuais[i].remove();
 }
 function atualizarNomes() {
+  atualizarCampos();
+  desenharPessoas();
+}
+function atualizarCampos() {
   ajustarCampos($('#listaAdultos'), Math.max(0, qtd.adultos - 1), 2,
     (n) => `Nome do ${n}º adulto`, '👩', ['Ex.: João Souza', 'Ex.: Ana Lima', 'Ex.: Carla Dias']);
   ajustarCampos($('#listaCriancas'), qtd.criancas, 1,
@@ -639,6 +786,10 @@ function lerNomes(sel) {
   return [...document.querySelectorAll(sel + ' input')].map((i) => i.value.trim());
 }
 atualizarNomes();
+// nome digitado aparece na faixa de fotos
+form.addEventListener('input', (e) => {
+  if (e.target.name === 'nome' || e.target.closest('.nomes-lista')) desenharPessoas();
+});
 
 // ================= RASTRO MÁGICO DO CURSOR =================
 (function () {

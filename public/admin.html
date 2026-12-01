@@ -44,6 +44,13 @@
   .mural figure { margin: 0; background: #fff; padding: 8px 8px 4px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,.15); }
   .mural figure:nth-child(odd) { transform: rotate(-2deg); } .mural figure:nth-child(even) { transform: rotate(2deg); }
   .mural img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; cursor: zoom-in; display: block; }
+  .familia { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+  .familia figure { margin: 0; text-align: center; }
+  .familia img { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; border: 2px solid #ffd23f; cursor: zoom-in; display: block; }
+  .familia figcaption { font-size: .72rem; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .partes-pdf #listaPartes { display: flex; flex-direction: column; gap: 10px; margin: 10px 0 14px; align-items: center; }
+  .partes-pdf #listaPartes a { min-width: min(100%, 420px); }
+  .partes-pdf #listaPartes small { display: block; font-weight: 500; opacity: .85; }
   .mural figcaption { font-size: .85rem; text-align: center; padding: 4px 0; font-weight: 600; }
   .fundo-linha { display: grid; grid-template-columns: 220px 1fr; gap: 16px; align-items: center; }
   .fundo-previa { aspect-ratio: 16/10; border-radius: 16px; background: linear-gradient(180deg,#141c5c,#3a2a8c 50%,#2e7d4f) center/cover; color: #fff; display: flex; align-items: center; justify-content: center; text-align: center; padding: 10px; font-size: .9rem; border: 4px solid #fff; box-shadow: 0 4px 10px rgba(0,0,0,.2); }
@@ -75,11 +82,18 @@
         <button class="botao claro" id="atualizar">🔄 Atualizar</button>
         <button class="botao claro" id="btnFundo">🖼️ Trocar fundo</button>
         <input type="file" id="arqFundo" accept="image/*" hidden>
-        <a class="botao" href="/api/admin/relatorio.pdf">📄 Baixar PDF</a>
+        <button class="botao" id="btnPdf">📄 Baixar PDF</button>
         <a class="botao claro" href="/api/admin/planilha.csv">📥 Baixar planilha</a>
         <button class="botao" id="sair">Sair</button>
       </div>
     </div>
+
+    <section class="cartao partes-pdf" id="partesPdf" hidden>
+      <h2>📄 PDF em partes</h2>
+      <p class="dica">São muitas fotos, então o PDF foi dividido. Baixe cada parte:</p>
+      <div id="listaPartes"></div>
+      <button class="botao claro" id="fecharPartes">Fechar</button>
+    </section>
 
     <div class="totais">
       <div class="total" style="background:var(--verde)"><b id="tFamilias">0</b><span>famílias vão</span></div>
@@ -208,6 +222,11 @@ function desenhar() {
       d.vai ? el('span', { class: 'tag', style: 'background:#eef' }, `👩 ${d.adultos} · 🧒 ${d.criancas}`) : '',
       d.nomes_adultos ? el('p', {}, '👩 Também vêm: ' + d.nomes_adultos) : '',
       d.nomes_criancas ? el('p', {}, '🧒 Crianças: ' + d.nomes_criancas) : '',
+      (d.extras || []).length ? el('div', { class: 'familia' }, ...d.extras.map((n, i) => {
+        const img = el('img', { src: `/api/admin/foto/${d.id}/${i}`, alt: 'Foto de ' + n, loading: 'lazy' });
+        img.onclick = () => ampliar(img.src);
+        return el('figure', {}, img, el('figcaption', {}, n.split(' ')[0] || '—'));
+      })) : '',
       zap ? el('p', {}, zap) : '',
       d.mensagem ? el('p', { class: 'msg' }, '💌 “' + d.mensagem + '”') : '',
       el('p', { class: 'data' }, new Date(d.criado_em).toLocaleString('pt-BR'))
@@ -216,14 +235,42 @@ function desenhar() {
 }
 
 function desenharMural() {
-  const fotos = dados.filter((d) => d.tem_selfie);
+  // selfie de quem respondeu + fotos da família
+  const fotos = dados.flatMap((d) => [
+    ...(d.tem_selfie ? [{ src: '/api/admin/selfie/' + d.id, nome: d.nome, emoji: d.vai ? '🥳 ' : '🥺 ' }] : []),
+    ...(d.extras || []).map((n, i) => ({ src: `/api/admin/foto/${d.id}/${i}`, nome: n || '—', emoji: '💖 ' })),
+  ]);
   $('#mural').hidden = !fotos.length;
-  $('#muralFotos').replaceChildren(...fotos.map((d) => {
-    const img = el('img', { src: '/api/admin/selfie/' + d.id, alt: 'Selfie de ' + d.nome, loading: 'lazy' });
+  $('#muralFotos').replaceChildren(...fotos.map((f) => {
+    const img = el('img', { src: f.src, alt: 'Foto de ' + f.nome, loading: 'lazy' });
     img.onclick = () => ampliar(img.src);
-    return el('figure', {}, img, el('figcaption', {}, (d.vai ? '🥳 ' : '🥺 ') + d.nome.split(' ')[0]));
+    return el('figure', {}, img, el('figcaption', {}, f.emoji + f.nome.split(' ')[0]));
   }));
 }
+
+// ---------- PDF (dividido em partes quando tem muitas fotos) ----------
+$('#btnPdf').onclick = async () => {
+  const b = $('#btnPdf');
+  b.disabled = true; b.textContent = '⏳ Preparando…';
+  try {
+    const partes = await fetch('/api/admin/relatorio/partes').then((r) => { if (!r.ok) throw new Error(); return r.json(); });
+    if (partes.length <= 1) { location.href = '/api/admin/relatorio.pdf'; return; }
+    $('#listaPartes').replaceChildren(...partes.map((p) => {
+      const a = el('a', { class: 'botao', href: '/api/admin/relatorio.pdf?parte=' + p.parte },
+        `📄 Parte ${p.parte} de ${partes.length}`,
+        el('small', {}, `${p.familias} ${p.familias === 1 ? "família" : "famílias"} · ${p.primeiro.split(' ')[0]} até ${p.ultimo.split(' ')[0]}`));
+      a.onclick = () => { a.classList.add('claro'); };
+      return a;
+    }));
+    $('#partesPdf').hidden = false;
+    $('#partesPdf').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } catch (e) {
+    alert('Não deu para gerar o PDF agora. Tente de novo.');
+  } finally {
+    b.disabled = false; b.textContent = '📄 Baixar PDF';
+  }
+};
+$('#fecharPartes').onclick = () => { $('#partesPdf').hidden = true; };
 
 function ampliar(src) {
   const z = el('div', { class: 'zoom' }, el('img', { src, alt: '' }));

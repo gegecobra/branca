@@ -37,19 +37,29 @@ function criarStore() {
         )`);
         await pool.query('ALTER TABLE confirmacoes ADD COLUMN IF NOT EXISTS selfie TEXT');
         await pool.query('ALTER TABLE confirmacoes ADD COLUMN IF NOT EXISTS nomes_adultos TEXT');
+        // fotos das outras pessoas da família: JSON [{ nome, foto }]
+        await pool.query('ALTER TABLE confirmacoes ADD COLUMN IF NOT EXISTS fotos_extras TEXT');
         await pool.query('CREATE TABLE IF NOT EXISTS ajustes (chave TEXT PRIMARY KEY, valor TEXT NOT NULL)');
       },
       async add(c) {
         const r = await pool.query(
-          `INSERT INTO confirmacoes (nome, telefone, vai, adultos, criancas, nomes_adultos, nomes_criancas, mensagem, selfie)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
-          [c.nome, c.telefone, c.vai, c.adultos, c.criancas, c.nomes_adultos, c.nomes_criancas, c.mensagem, c.selfie]);
+          `INSERT INTO confirmacoes (nome, telefone, vai, adultos, criancas, nomes_adultos, nomes_criancas, mensagem, selfie, fotos_extras)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
+          [c.nome, c.telefone, c.vai, c.adultos, c.criancas, c.nomes_adultos, c.nomes_criancas, c.mensagem, c.selfie,
+            c.fotos_extras?.length ? JSON.stringify(c.fotos_extras) : null]);
         return r.rows[0].id;
       },
       async list() {
         const r = await pool.query(`SELECT id, nome, telefone, vai, adultos, criancas, nomes_adultos, nomes_criancas, mensagem, criado_em,
-          (selfie IS NOT NULL) AS tem_selfie FROM confirmacoes ORDER BY criado_em DESC`);
+          (selfie IS NOT NULL) AS tem_selfie,
+          COALESCE(length(selfie), 0) + COALESCE(length(fotos_extras), 0) AS peso,
+          COALESCE((SELECT json_agg(e->>'nome') FROM json_array_elements(NULLIF(fotos_extras, '')::json) e), '[]'::json) AS extras
+          FROM confirmacoes ORDER BY criado_em DESC`);
         return r.rows;
+      },
+      async fotoExtra(id, n) {
+        const r = await pool.query(`SELECT (NULLIF(fotos_extras, '')::json -> $2::int) ->> 'foto' AS foto FROM confirmacoes WHERE id = $1`, [id, n]);
+        return r.rows[0]?.foto || null;
       },
       async selfie(id) {
         const r = await pool.query('SELECT selfie FROM confirmacoes WHERE id = $1', [id]);
@@ -83,8 +93,10 @@ function criarStore() {
     async list() {
       return ler('confirmacoes.json', [])
         .sort((a, b) => b.criado_em.localeCompare(a.criado_em))
-        .map(({ selfie, ...resto }) => ({ ...resto, tem_selfie: !!selfie }));
+        .map(({ selfie, fotos_extras, ...resto }) => ({ ...resto, tem_selfie: !!selfie,
+          peso: (selfie || '').length + (fotos_extras || []).reduce((s, f) => s + (f.foto || '').length, 0), extras: (fotos_extras || []).map((f) => f.nome) }));
     },
+    async fotoExtra(id, n) { return ler('confirmacoes.json', []).find((x) => x.id === id)?.fotos_extras?.[n]?.foto || null; },
     async selfie(id) { return ler('confirmacoes.json', []).find((x) => x.id === id)?.selfie || null; },
     async remove(id) { gravar('confirmacoes.json', ler('confirmacoes.json', []).filter((x) => x.id !== id)); },
     async getAjuste(k) { return ler('ajustes.json', {})[k] ?? null; },
@@ -173,6 +185,8 @@ app.post('/api/confirmar', async (req, res) => {
   if (nome.length < 2) return res.status(400).json({ erro: 'Conta pra gente o seu nome 😊' });
   if (typeof b.vai !== 'boolean') return res.status(400).json({ erro: 'Escolha se vai ou não à festa.' });
   if (!imagemValida(b.selfie, 400_000)) return res.status(400).json({ erro: 'O espelho mágico precisa da sua selfie! 📸' });
+  const extras = b.vai && Array.isArray(b.fotosExtras) ? b.fotosExtras.slice(0, 60) : [];
+  if (extras.some((f) => !f || !imagemValida(f.foto, 300_000))) return res.status(400).json({ erro: 'Falta a foto de alguém da família 📸' });
   const c = {
     nome,
     telefone: texto(b.telefone, 30),
@@ -183,8 +197,11 @@ app.post('/api/confirmar', async (req, res) => {
     nomes_criancas: b.vai ? nomes(b.nomesCriancas) : '',
     mensagem: texto(b.mensagem, 500),
     selfie: b.selfie,
+    fotos_extras: extras.map((f) => ({ nome: texto(f.nome, 60), foto: f.foto })),
   };
   if (c.vai && c.adultos + c.criancas === 0) return res.status(400).json({ erro: 'Diga quantas pessoas vêm 🙂' });
+  // uma foto para cada pessoa além de quem responde
+  if (c.vai && extras.length !== Math.max(0, c.adultos - 1) + c.criancas) return res.status(400).json({ erro: 'Falta a foto de alguém da família 📸' });
   try {
     const id = await store.add(c);
     res.json({ ok: true, id });
@@ -213,6 +230,10 @@ app.get('/api/admin/selfie/:id', exigeAdmin, async (req, res) => {
   res.set('Cache-Control', 'private, max-age=3600');
   enviarImagem(res, await store.selfie(Number(req.params.id)));
 });
+app.get('/api/admin/foto/:id/:n', exigeAdmin, async (req, res) => {
+  res.set('Cache-Control', 'private, max-age=3600');
+  enviarImagem(res, await store.fotoExtra(Number(req.params.id), Number(req.params.n) || 0));
+});
 app.delete('/api/admin/confirmacoes/:id', exigeAdmin, async (req, res) => {
   await store.remove(Number(req.params.id));
   res.json({ ok: true });
@@ -230,6 +251,32 @@ app.delete('/api/admin/fundo', exigeAdmin, async (req, res) => {
   res.json({ ok: true });
 });
 // ---------------- Relatório em PDF com as selfies ----------------
+// O Vercel só entrega arquivos de até 4,5 MB. Por isso o PDF é dividido em partes
+// pelo "peso" das fotos: cada parte leva no máximo ~2,5 MB de fotos.
+const PESO_MAX_PARTE = Number(process.env.PDF_PESO_MAX) || 3_400_000; // em caracteres base64 (~2,5 MB de imagem)
+// tira emojis (as fontes do PDF não têm)
+const semEmoji = (t) => String(t ?? '').replace(/[^\x20-\xFF–—‘’“”•…]/g, '').replace(/\s+/g, ' ').trim();
+async function listaDoPdf() {
+  // ordem alfabética facilita conferir na porta; primeiro quem vai, depois quem não vai
+  const lista = (await store.list())
+    .map((c) => ({ ...c, extras: (c.extras || []).map(semEmoji), nome: semEmoji(c.nome), nomes_adultos: semEmoji(c.nomes_adultos), nomes_criancas: semEmoji(c.nomes_criancas),
+      telefone: semEmoji(c.telefone), mensagem: semEmoji(c.mensagem) }))
+    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  const vao = lista.filter((c) => c.vai), naoVao = lista.filter((c) => !c.vai);
+  const partes = [];
+  let atual = [], peso = 0;
+  for (const c of [...vao, ...naoVao]) {
+    const p = Number(c.peso) || 0;
+    if (atual.length && peso + p > PESO_MAX_PARTE) { partes.push(atual); atual = []; peso = 0; }
+    atual.push(c); peso += p;
+  }
+  if (atual.length || !partes.length) partes.push(atual);
+  return { vao, naoVao, partes };
+}
+app.get('/api/admin/relatorio/partes', exigeAdmin, async (req, res) => {
+  const { partes } = await listaDoPdf();
+  res.json(partes.map((p, i) => ({ parte: i + 1, familias: p.length, primeiro: p[0]?.nome || '', ultimo: p[p.length - 1]?.nome || '' })));
+});
 app.get('/api/admin/relatorio.pdf', exigeAdmin, async (req, res) => {
   // pdfkit usa módulos modernos (ESM): no Vercel precisa de import(), não de require().
   // As fontes também são carregadas de forma explícita, senão o Vercel não as inclui.
@@ -240,13 +287,11 @@ app.get('/api/admin/relatorio.pdf', exigeAdmin, async (req, res) => {
     import('pdfkit/standard-fonts/HelveticaOblique'),
   ]);
   registerStdFonts(h.default, hb.default, ho.default);
-  // ordem alfabética facilita conferir na porta; tira emojis (as fontes do PDF não têm)
-  const semEmoji = (t) => String(t ?? '').replace(/[^\x20-\xFF–—‘’“”•…]/g, '').replace(/\s+/g, ' ').trim();
-  const lista = (await store.list())
-    .map((c) => ({ ...c, nome: semEmoji(c.nome), nomes_adultos: semEmoji(c.nomes_adultos), nomes_criancas: semEmoji(c.nomes_criancas),
-      telefone: semEmoji(c.telefone), mensagem: semEmoji(c.mensagem) }))
-    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-  const vao = lista.filter((c) => c.vai), naoVao = lista.filter((c) => !c.vai);
+  const { vao, naoVao, partes } = await listaDoPdf();
+  const nParte = Math.min(partes.length, Math.max(1, parseInt(req.query.parte, 10) || 1));
+  const daParte = new Set(partes[nParte - 1].map((c) => c.id));
+  const primeiraParteComVao = partes.findIndex((p) => p.some((c) => c.vai)) + 1;
+  const primeiraParteComNao = partes.findIndex((p) => p.some((c) => !c.vai)) + 1;
   const soma = (k) => vao.reduce((s, c) => s + Number(c[k] || 0), 0);
   const quando = (d) => new Date(d).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' });
   const foto = async (c) => {
@@ -258,7 +303,7 @@ app.get('/api/admin/relatorio.pdf', exigeAdmin, async (req, res) => {
   const AZUL = '#1e2a78', VERMELHO = '#e01e37', ROSA = '#c2185b', CINZA = '#5a5080', DOURADO = '#e0a800';
   const doc = new PDFDocument({ size: 'A4', margin: 40, info: { Title: `Confirmações - ${config.aniversariante}` } });
   res.set('Content-Type', 'application/pdf');
-  res.set('Content-Disposition', `attachment; filename="confirmacoes-${config.aniversariante.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w]+/g, '-').toLowerCase()}.pdf"`);
+  res.set('Content-Disposition', `attachment; filename="confirmacoes-${config.aniversariante.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w]+/g, '-').toLowerCase()}${partes.length > 1 ? `-parte-${nParte}-de-${partes.length}` : ''}.pdf"`);
   doc.pipe(res);
 
   const L = doc.page.margins.left, W = doc.page.width - L - doc.page.margins.right;
@@ -269,7 +314,7 @@ app.get('/api/admin/relatorio.pdf', exigeAdmin, async (req, res) => {
   doc.fillColor('#ffd23f').font('Helvetica-Bold').fontSize(22).text(`Aniversário de ${config.aniversariante} - ${config.idade} anos`, L, 24, { width: W, align: 'center' });
   doc.fillColor('#ffffff').font('Helvetica').fontSize(11)
     .text(`${config.dataTexto}, ${config.horario} · ${config.local}`, L, 54, { width: W, align: 'center' })
-    .text(`Lista de confirmações gerada em ${quando(new Date())}`, { width: W, align: 'center' });
+    .text(`Lista de confirmações gerada em ${quando(new Date())}${partes.length > 1 ? ` · PARTE ${nParte} DE ${partes.length}` : ''}`, { width: W, align: 'center' });
 
   // Resumo
   const caixas = [['Famílias vão', vao.length, '#3fbf5f'], ['Adultos', soma('adultos'), '#2440a8'], ['Crianças', soma('criancas'), '#9b6bff'],
@@ -283,9 +328,9 @@ app.get('/api/admin/relatorio.pdf', exigeAdmin, async (req, res) => {
   });
   doc.y = 186;
 
-  async function secao(titulo, cor, itens) {
+  async function secao(titulo, cor, itens, total) {
     if (doc.y + 60 > fimPagina()) doc.addPage();
-    doc.fillColor(cor).font('Helvetica-Bold').fontSize(15).text(`${titulo} (${itens.length})`, L, doc.y);
+    doc.fillColor(cor).font('Helvetica-Bold').fontSize(15).text(`${titulo} (${total})`, L, doc.y);
     doc.moveTo(L, doc.y + 2).lineTo(L + W, doc.y + 2).lineWidth(2).strokeColor(cor).stroke();
     doc.y += 10;
     if (!itens.length) { doc.fillColor(CINZA).font('Helvetica-Oblique').fontSize(10).text('Ninguém por enquanto.', L, doc.y); doc.y += 14; return; }
@@ -302,7 +347,11 @@ app.get('/api/admin/relatorio.pdf', exigeAdmin, async (req, res) => {
 
       doc.font('Helvetica').fontSize(10);
       const altTexto = 20 + linhas.reduce((h, [r, v]) => h + doc.heightOfString(`${r}: ${v}`, { width: TW }) + 3, 0);
-      const alt = Math.max(F + 16, altTexto + 16);
+      // fotos da família: fileira de fotinhas embaixo
+      const MF = 58, PASSO = MF + 10, porLinha = Math.max(1, Math.floor((W - 16) / PASSO));
+      const nExtras = c.extras.length, linhasFotos = Math.ceil(nExtras / porLinha);
+      const altFotos = nExtras ? 8 + linhasFotos * (MF + 18) : 0;
+      const alt = Math.max(F + 16, altTexto + 16) + altFotos;
       if (doc.y + alt > fimPagina()) doc.addPage();
       const y = doc.y;
 
@@ -325,14 +374,31 @@ app.get('/api/admin/relatorio.pdf', exigeAdmin, async (req, res) => {
           .font(r === 'Recado' ? 'Helvetica-Oblique' : 'Helvetica').fillColor('#2b2350').text(v);
         ty = doc.y + 3;
       }
+      if (nExtras) {
+        const y0 = y + alt - altFotos;
+        for (let i = 0; i < nExtras; i++) {
+          const fx = L + 8 + (i % porLinha) * PASSO, fy = y0 + Math.floor(i / porLinha) * (MF + 18);
+          const m = /^data:image\/(?:jpeg|png);base64,(.+)$/.exec((await store.fotoExtra(c.id, i)) || '');
+          if (m) {
+            doc.save().roundedRect(fx, fy, MF, MF, 8).clip();
+            try { doc.image(Buffer.from(m[1], 'base64'), fx, fy, { width: MF, height: MF, cover: [MF, MF] }); } catch (e) { /* imagem inválida */ }
+            doc.restore();
+            doc.roundedRect(fx, fy, MF, MF, 8).lineWidth(1.5).strokeColor(DOURADO).stroke();
+          }
+          doc.fillColor(CINZA).font('Helvetica').fontSize(7.5).text(c.extras[i] || '-', fx - 4, fy + MF + 3, { width: MF + 8, align: 'center', lineBreak: false, ellipsis: true });
+        }
+      }
       doc.y = y + alt + 8;
     }
     doc.y += 6;
   }
 
   try {
-    await secao('Vão à festa', '#1e7a37', vao);
-    await secao('Não vão poder ir', ROSA, naoVao);
+    // cada parte mostra só as suas famílias; o resumo de cima é sempre o total da festa
+    const so = (l) => l.filter((c) => daParte.has(c.id));
+    const cont = (primeira) => (nParte > primeira ? ' - continuação' : '');
+    if (so(vao).length || (!vao.length && nParte === 1)) await secao('Vão à festa' + cont(primeiraParteComVao), '#1e7a37', so(vao), vao.length);
+    if (so(naoVao).length || (!naoVao.length && nParte === partes.length)) await secao('Não vão poder ir' + cont(primeiraParteComNao), ROSA, so(naoVao), naoVao.length);
   } catch (e) {
     console.error('Erro no PDF:', e);
   }

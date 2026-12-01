@@ -117,8 +117,10 @@
 
       <!-- ===== Selfie obrigatória ===== -->
       <div class="selfie-bloco">
-        <h3>🪞 Selfie para o espelho mágico</h3>
+        <h3>🪞 Fotos para o espelho mágico</h3>
         <p class="dica" id="selfieDica">O espelho só libera a entrada no bosque depois de ver seu rostinho! 📸</p>
+        <div class="fotos-pessoas" id="fotosPessoas" hidden></div>
+        <p class="foto-de" id="fotoDe" hidden></p>
         <div class="moldura" id="moldura">
           <video id="video" playsinline muted autoplay hidden></video>
           <img id="fotoPrevia" alt="Sua selfie" hidden>
@@ -131,7 +133,9 @@
         <div class="enfeites" id="enfeites" hidden></div>
         <div class="selfie-botoes">
           <button type="button" class="botao" id="btnFoto" hidden>📸 Tirar foto!</button>
-          <button type="button" class="botao claro" id="btnOutra" hidden>🔄 Tirar outra</button>
+          <button type="button" class="botao claro" id="btnVirar" hidden>🔁 Virar câmera</button>
+          <button type="button" class="botao claro" id="btnOutra" hidden>🔄 Tirar de novo</button>
+          <button type="button" class="botao" id="btnProxima" hidden></button>
         </div>
         <p id="veredito" class="fala" aria-live="polite"></p>
         <input type="file" accept="image/*" capture="user" id="arquivoFoto" hidden>

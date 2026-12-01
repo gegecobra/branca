@@ -477,3 +477,18 @@ body.com-fundo h1 strong, h1 strong {
   animation: surge .8s ease-out both; background: #000; }
 .video-anoes video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
 .video-anoes.recolhido { height: 0; margin: 0; border-width: 0; box-shadow: none; animation: none; }
+
+/* ===== Uma foto para cada pessoa + virar câmera ===== */
+.moldura video.traseira { transform: none; }
+.fotos-pessoas { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 8px 0 6px; }
+.fotos-pessoas .pessoa { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 70px; padding: 6px 2px;
+  border: 3px solid #e6dcff; border-radius: 16px; background: #fff; cursor: pointer; font: inherit; color: var(--azul); position: relative; }
+.fotos-pessoas .pessoa .rosto { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 1.6rem;
+  background: #f3ecff; object-fit: cover; }
+.fotos-pessoas .pessoa small { font-size: .72rem; font-weight: 600; max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fotos-pessoas .pessoa.atual { border-color: var(--vermelho); transform: scale(1.08); box-shadow: 0 0 0 4px rgba(224,30,55,.2); }
+.fotos-pessoas .pessoa.feita::after { content: '✅'; position: absolute; top: -8px; right: -6px; font-size: 1rem; }
+.fotos-pessoas .pessoa:not(.feita) .rosto { animation: flutua 2s ease-in-out infinite; }
+.foto-de { margin: 2px 0 8px; font-weight: 700; color: var(--vermelho); font-size: 1.05rem; }
+.obrigado .fotos-familia { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 8px 0 12px; }
+.obrigado .fotos-familia img { width: 84px; height: 84px; border-radius: 12px; border: 3px solid #ffd23f; object-fit: cover; margin: 0; }
