@@ -879,3 +879,27 @@ function esconderAnoes() {
 }
 // quando a música termina, o vídeo para junto
 musica.addEventListener('ended', esconderAnoes);
+
+// ================= MÚSICA DE FUNDO (o tempo todo) =================
+// Toca baixinho em repetição. Dá uma pausa durante o vídeo da abertura e durante a música "Eu vou",
+// e volta sozinha depois. O sininho 🔔 liga/desliga junto com os outros sons.
+// Navegadores só deixam tocar som depois do primeiro toque na tela.
+const fundoMus = $('#musicaFundo');
+fundoMus.volume = 0.5;
+let fundoLiberado = false;
+function atualizarFundo() {
+  const videoTocando = !vAb.hidden && !vAb.paused;
+  const pode = fundoLiberado && somLigado && !document.hidden && musica.paused && !videoTocando;
+  if (pode && fundoMus.paused) fundoMus.play().catch(() => {});
+  else if (!pode && !fundoMus.paused) fundoMus.pause();
+}
+function liberarFundo() {
+  if (fundoLiberado) return;
+  fundoLiberado = true;
+  atualizarFundo();
+}
+addEventListener('pointerdown', liberarFundo, { capture: true });
+addEventListener('keydown', liberarFundo, { capture: true });
+['play', 'pause', 'ended'].forEach((ev) => { vAb.addEventListener(ev, atualizarFundo); musica.addEventListener(ev, atualizarFundo); });
+document.addEventListener('visibilitychange', atualizarFundo);
+btnSom.addEventListener('click', atualizarFundo);
