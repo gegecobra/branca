@@ -56,38 +56,45 @@
   .fundo-previa { aspect-ratio: 16/10; border-radius: 16px; background: linear-gradient(180deg,#141c5c,#3a2a8c 50%,#2e7d4f) center/cover; color: #fff; display: flex; align-items: center; justify-content: center; text-align: center; padding: 10px; font-size: .9rem; border: 4px solid #fff; box-shadow: 0 4px 10px rgba(0,0,0,.2); }
   .zoom { position: fixed; inset: 0; background: rgba(0,0,0,.8); z-index: 50; display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
   .zoom img { max-width: 92vw; max-height: 88vh; border-radius: 16px; }
-  /* pré-lista */
+  /* pré-lista (uma linha por pessoa, separada pela idade das crianças) */
   .pre-totais { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 6px 0 16px; }
   .pre-totais div { border-radius: 18px; padding: 12px 8px; text-align: center; color: #fff; box-shadow: 0 4px 0 rgba(0,0,0,.15); }
   .pre-totais b { display: block; font-size: 2rem; line-height: 1.1; }
   .pre-totais small { display: block; font-size: .82rem; opacity: .95; }
-  .pre-form { display: grid; grid-template-columns: 1fr 86px 86px 1fr auto; gap: 8px; align-items: end; }
+  .pre-form { display: grid; grid-template-columns: 1fr 150px auto; gap: 8px; align-items: end; }
   .pre-form label { margin: 0; font-size: .85rem; }
-  .pre-form input { margin: 2px 0 0; }
+  .pre-form input, .pre-form select { margin: 2px 0 0; }
   .pre-form .botao { padding: 10px 16px; }
   .pre-colar { margin: 10px 0 4px; }
   .pre-colar summary { cursor: pointer; font-weight: 600; color: var(--azul); }
   .pre-colar textarea { width: 100%; min-height: 110px; margin: 8px 0; }
-  .pre-lista { display: grid; gap: 8px; margin-top: 12px; }
-  .pre-item { display: grid; grid-template-columns: auto 1fr auto auto auto; gap: 10px; align-items: center; background: #fff; border-radius: 14px; padding: 8px 12px; box-shadow: 0 2px 8px rgba(0,0,0,.07); border-left: 6px solid #d9d2f5; }
+  .pre-lista { margin-top: 12px; }
+  .pre-grupo { margin: 16px 0 6px; padding: 8px 14px; border-radius: 14px; background: var(--lilas); color: #fff; font-weight: 700; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+  .pre-grupo.adultos { background: var(--azul); } .pre-grupo.sem { background: #8a82b5; }
+  .pre-grupo small { font-weight: 600; opacity: .95; }
+  .pre-item { display: grid; grid-template-columns: auto 1fr 130px auto; gap: 8px; align-items: center; background: #fff; border-radius: 14px; padding: 6px 10px; margin-top: 6px; box-shadow: 0 2px 8px rgba(0,0,0,.07); border-left: 6px solid #d9d2f5; }
   .pre-item.sim { border-left-color: var(--verde); } .pre-item.nao { border-left-color: var(--rosa); }
-  .pre-item .st { border: none; border-radius: 999px; padding: 6px 10px; font: inherit; font-weight: 600; font-size: .85rem; cursor: pointer; white-space: nowrap; }
+  .pre-item .st { border: none; border-radius: 999px; padding: 6px 10px; font: inherit; font-weight: 600; font-size: .82rem; cursor: pointer; white-space: nowrap; }
   .pre-item .st.sim { background: #e7fbe9; color: #1e7a37; } .pre-item .st.nao { background: #ffeaf3; color: #b0245e; } .pre-item .st.pendente { background: #fff3cd; color: #8a6500; }
   .pre-item .st.manual::after { content: ' ✋'; }
-  .pre-item .nm b { display: block; } .pre-item .nm small { color: #7a72a8; }
-  .pre-item .qtd { display: flex; gap: 4px; align-items: center; font-size: .85rem; color: #5a5080; }
-  .pre-item .qtd span { display: inline-flex; align-items: center; gap: 2px; }
-  .pre-item .qtd input { width: 52px; display: inline-block; margin: 0; padding: 4px 6px; text-align: center; }
-  .pre-item .lembrar { text-decoration: none; font-size: 1.2rem; }
+  .pre-item .nm input { margin: 0; padding: 6px 8px; border-color: transparent; background: transparent; font-weight: 600; width: 100%; }
+  .pre-item .nm input:hover, .pre-item .nm input:focus { border-color: #e6dcff; background: #fff; }
+  .pre-item .nm small { display: block; color: #7a72a8; padding-left: 9px; font-size: .8rem; }
+  .pre-item select { margin: 0; padding: 6px; font-size: .9rem; }
   .pre-item .tirar { background: none; border: none; cursor: pointer; font-size: 1.1rem; opacity: .5; }
   .pre-item .tirar:hover { opacity: 1; }
   .pre-fora { margin-top: 14px; background: #f3ecff; border-radius: 14px; padding: 10px 14px; color: #5a5080; font-size: .92rem; }
   .filtros-pre { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
   .filtros-pre button { font: inherit; border: 3px solid #e6dcff; background: #fff; border-radius: 999px; padding: 6px 12px; cursor: pointer; font-weight: 600; color: var(--texto); }
   .filtros-pre button.ativo { background: var(--lilas); border-color: var(--lilas); color: #fff; }
+  .pre-form select, .pre-item select { display: block; width: 100%; font: inherit; color: var(--texto); background: #fff;
+    border: 3px solid #e6dcff; border-radius: 14px; padding: 10px 8px; cursor: pointer; }
+  .pre-item select { padding: 6px; border-width: 2px; border-radius: 10px; font-size: .9rem; }
   @media (max-width: 640px) {
-    .pre-form { grid-template-columns: 1fr 1fr; } .pre-form .nome-pre, .pre-form .tel-pre, .pre-form .botao { grid-column: 1 / -1; }
-    .pre-item { grid-template-columns: 1fr auto; } .pre-item .st { grid-column: 1 / -1; justify-self: start; order: -1; }
+    .pre-form { grid-template-columns: 1fr; }
+    .pre-item { grid-template-columns: 1fr auto; grid-template-areas: "st tirar" "nm nm" "idade idade"; row-gap: 4px; }
+    .pre-item .st { grid-area: st; justify-self: start; } .pre-item .tirar { grid-area: tirar; }
+    .pre-item .nm { grid-area: nm; } .pre-item select { grid-area: idade; }
   }
   @media (max-width: 560px) { .fundo-linha { grid-template-columns: 1fr; } .conv { grid-template-columns: 72px 1fr; } .conv .foto, .conv .sem-foto { width: 72px; height: 72px; } }
 </style>
@@ -138,25 +145,23 @@
 
     <section class="cartao" id="preLista" style="text-align:left">
       <h2 style="text-align:center">📝 Minha pré-lista</h2>
-      <p class="dica" style="text-align:center">Coloque aqui quem você convidou. O painel confere sozinho quem já respondeu e mostra a contagem parcial.</p>
+      <p class="dica" style="text-align:center">Uma linha para cada convidado. O painel confere sozinho quem já respondeu e mostra a contagem parcial. Toque no nome ou na idade para editar.</p>
       <div class="pre-totais">
-        <div style="background:var(--azul)"><b id="pTotal">0</b><small>famílias na lista</small><small id="pTotalP">0 pessoas previstas</small></div>
-        <div style="background:var(--verde)"><b id="pSim">0</b><small>já confirmaram</small><small id="pSimP">0 pessoas</small></div>
-        <div style="background:#e0a800"><b id="pPend">0</b><small>faltam responder</small><small id="pPendP">0 pessoas previstas</small></div>
+        <div style="background:var(--azul)"><b id="pTotal">0</b><small>pessoas na lista</small><small id="pTotalP"></small></div>
+        <div style="background:var(--verde)"><b id="pSim">0</b><small>já confirmaram</small><small id="pSimP"></small></div>
+        <div style="background:#e0a800"><b id="pPend">0</b><small>faltam responder</small><small id="pPendP"></small></div>
         <div style="background:var(--rosa)"><b id="pNao">0</b><small>não vão</small><small>&nbsp;</small></div>
         <div style="background:var(--vermelho)"><b id="pEstim">0</b><small>pessoas, se todos</small><small>que faltam vierem</small></div>
       </div>
       <form class="pre-form" id="formPre">
-        <label class="nome-pre">Nome da família / convidado<input name="nome" maxlength="80" placeholder="Ex.: Ana Souza" required></label>
-        <label>👩 Adultos<input name="adultos" type="number" min="0" max="30" value="2" inputmode="numeric"></label>
-        <label>🧒 Crianças<input name="criancas" type="number" min="0" max="30" value="1" inputmode="numeric"></label>
-        <label class="tel-pre">WhatsApp <small>(opcional)</small><input name="telefone" maxlength="30" inputmode="tel" placeholder="(22) 99999-9999"></label>
+        <label>Nome<input name="nome" maxlength="80" placeholder="Ex.: Théo Melo" required></label>
+        <label>Idade<select name="idade" id="idadeNova"></select></label>
         <button class="botao">➕ Adicionar</button>
       </form>
       <details class="pre-colar">
         <summary>📋 Colar vários nomes de uma vez</summary>
-        <p class="dica" style="margin:6px 0 0">Um por linha. Se quiser, coloque no final quantos adultos e crianças: <b>Ana Souza 2 1</b></p>
-        <textarea id="colarPre" placeholder="Ana Souza 2 1&#10;Família Lima 3 2&#10;Tia Bia"></textarea>
+        <p class="dica" style="margin:6px 0 0">Um por linha. Se quiser, coloque a idade no final (<b>Théo 6</b>) ou <b>adulto</b> (<b>Tia Maria adulto</b>). Pode colar com número na frente, que eu tiro.</p>
+        <textarea id="colarPre" placeholder="Théo 6&#10;Tia Maria adulto&#10;Arthur/Gael"></textarea>
         <button class="botao claro" id="btnColarPre" type="button">Adicionar todos</button>
       </details>
       <div class="filtros-pre">
@@ -167,7 +172,7 @@
       </div>
       <div class="pre-lista" id="listaPre"></div>
       <div class="pre-fora" id="foraPre" hidden></div>
-      <p class="dica" style="margin-top:10px;font-size:.85rem">Dica: toque na etiqueta (✅ / ⏳ / 🥺) para marcar à mão. Marcado à mão aparece com ✋; toque até voltar a "automático".</p>
+      <p class="dica" style="margin-top:10px;font-size:.85rem">Dica: toque na etiqueta (✅ / ⏳ / 🥺) para marcar à mão — aparece com ✋; toque até voltar a "automático". "Mãe de…", "Irmã de…" e "Marido de…" acompanham a pessoa sozinhos.</p>
     </section>
 
     <section class="cartao" id="painelFundo" style="text-align:left">
@@ -316,10 +321,11 @@ function desenharMural() {
   }));
 }
 
-// ---------- Pré-lista ----------
+// ---------- Pré-lista (uma pessoa por linha) ----------
+// item: { id, nome, idade: '' (sem idade) | 'adulto' | 0..17, status: 'auto' | 'sim' | 'nao' | 'pendente' }
 let pre = [], filtroPre = 'todos';
 const norm = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
-const IGNORAR = new Set(['familia', 'da', 'de', 'do', 'das', 'dos', 'e', 'tia', 'tio', 'vo', 'vovo', 'dona', 'seu']);
+const IGNORAR = new Set(['familia', 'da', 'de', 'do', 'das', 'dos', 'e', 'tia', 'tio', 'vo', 'vovo', 'dona', 'seu', 'd']);
 const palavras = (t) => norm(t).split(' ').filter((w) => w && !IGNORAR.has(w));
 // Mesmo nome? Igual, ou (com 2+ palavras) todas as palavras de um estão no outro.
 function mesmoNome(a, b) {
@@ -329,99 +335,151 @@ function mesmoNome(a, b) {
   const contem = (x, y) => x.length >= 2 && x.every((w) => y.includes(w));
   return contem(A, B) || contem(B, A);
 }
-// Procura a resposta dessa pessoa nas confirmações (a mais recente primeiro)
-function acharResposta(p) {
-  return dados.find((d) => [d.nome, ...String(d.nomes_adultos || '').split(','), ...String(d.nomes_criancas || '').split(',')]
-    .some((n) => mesmoNome(p.nome, n)));
-}
-function situacao(p) {
-  const resp = acharResposta(p);
-  if (p.status !== 'auto') return { st: p.status, manual: true, resp };
-  return { st: resp ? (resp.vai ? 'sim' : 'nao') : 'pendente', manual: false, resp };
+const PARENTE = /^(m[aã]e|pai|irm[aã]o?|marido|esposa|esposo|av[oóô]|vov[oóô])\s+(de|da|do)\s+(.+)$/i;
+// Liga cada pessoa da lista a uma resposta. Cada nome que respondeu vale para UMA pessoa da lista
+// (se houver 3 "Gabriel", uma confirmação de Gabriel marca só um deles).
+function calcularSituacoes() {
+  const nomesResp = [];
+  for (const d of dados) for (const n of [d.nome, ...String(d.nomes_adultos || '').split(','), ...String(d.nomes_criancas || '').split(',')]) {
+    if (n.trim()) nomesResp.push({ n: n.trim(), d, usado: false });
+  }
+  const res = new Map();
+  const ligar = (p) => {
+    // nomes mais completos primeiro escolhem (ex.: "Lucas Miranda" antes de "Lucas")
+    let achado = nomesResp.find((x) => !x.usado && mesmoNome(p.nome, x.n));
+    // Só o primeiro nome na lista (ex.: "Renata") e ninguém mais com esse nome: vale "Renata Alves"
+    const P = palavras(p.nome);
+    if (!achado && P.length === 1 && pre.filter((x) => !PARENTE.test(x.nome) && palavras(x.nome)[0] === P[0]).length === 1) {
+      achado = nomesResp.find((x) => !x.usado && palavras(x.n)[0] === P[0]);
+    }
+    if (achado) achado.usado = true;
+    return achado?.d || null;
+  };
+  const ordem = [...pre].filter((p) => !PARENTE.test(p.nome)).sort((a, b) => palavras(b.nome).length - palavras(a.nome).length);
+  for (const p of ordem) {
+    const resp = ligar(p);
+    const st = p.status !== 'auto' ? p.status : resp ? (resp.vai ? 'sim' : 'nao') : 'pendente';
+    res.set(p, { st, manual: p.status !== 'auto', resp });
+  }
+  // "Mãe de X": segue a pessoa X (a mais próxima acima na lista)
+  pre.forEach((p, i) => {
+    const m = PARENTE.exec(p.nome);
+    if (!m) return;
+    const alvo = [...pre.slice(0, i)].reverse().find((x) => !PARENTE.test(x.nome) && mesmoNome(x.nome, m[3])) || pre.find((x) => !PARENTE.test(x.nome) && mesmoNome(x.nome, m[3]));
+    const base = alvo ? res.get(alvo) : null;
+    const st = p.status !== 'auto' ? p.status : (base ? base.st : 'pendente');
+    res.set(p, { st, manual: p.status !== 'auto', resp: null, segue: alvo?.nome });
+  });
+  return { res, fora: [...new Set(nomesResp.filter((x) => x.d.nome === x.n && !x.usado).map((x) => x.d))]
+    .filter((d) => !nomesResp.some((x) => x.d === d && x.usado)) };
 }
 async function carregarPre() {
   try { pre = await fetch('/api/admin/prelista').then((r) => r.json()); } catch (e) { pre = []; }
 }
 let salvando = Promise.resolve();
-function salvarPre() {
+function salvarPre(redesenhar = true) {
   salvando = salvando.then(() => fetch('/api/admin/prelista', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lista: pre }) })
     .then((r) => { if (!r.ok) throw new Error(); })
     .catch(() => alert('Não deu para salvar a pré-lista. Confira a internet e tente de novo.')));
-  desenharPre();
+  if (redesenhar) desenharPre();
   return salvando;
 }
-const ETIQUETA = { sim: '✅ Confirmou', nao: '🥺 Não vai', pendente: '⏳ Falta responder' };
+const ETIQUETA = { sim: '✅ Confirmou', nao: '🥺 Não vai', pendente: '⏳ Falta' };
 const PROXIMO = { auto: 'sim', sim: 'nao', nao: 'pendente', pendente: 'auto' };
-function desenharPre() {
-  const info = pre.map((p) => ({ p, ...situacao(p) }));
-  const prev = (p) => Number(p.adultos || 0) + Number(p.criancas || 0);
-  const veio = (i) => (i.resp && i.resp.vai ? Number(i.resp.adultos || 0) + Number(i.resp.criancas || 0) : prev(i.p));
-  const sim = info.filter((i) => i.st === 'sim'), nao = info.filter((i) => i.st === 'nao'), pend = info.filter((i) => i.st === 'pendente');
-  const somaSim = sim.reduce((s, i) => s + veio(i), 0), somaPend = pend.reduce((s, i) => s + prev(i.p), 0);
-  $('#pTotal').textContent = pre.length; $('#pTotalP').textContent = `${pre.reduce((s, p) => s + prev(p), 0)} pessoas previstas`;
-  $('#pSim').textContent = sim.length; $('#pSimP').textContent = `${somaSim} pessoas`;
-  $('#pPend').textContent = pend.length; $('#pPendP').textContent = `${somaPend} pessoas previstas`;
-  $('#pNao').textContent = nao.length;
-  $('#pEstim').textContent = somaSim + somaPend;
-
-  const vis = info.filter((i) => filtroPre === 'todos' || i.st === filtroPre)
-    .sort((a, b) => a.p.nome.localeCompare(b.p.nome, 'pt-BR'));
-  const caixa = $('#listaPre');
-  if (!pre.length) caixa.replaceChildren(el('div', { class: 'vazio' }, 'Sua pré-lista está vazia. Comece adicionando os convidados acima 👆'));
-  else if (!vis.length) caixa.replaceChildren(el('div', { class: 'vazio' }, 'Ninguém aqui 🙂'));
-  else caixa.replaceChildren(...vis.map(({ p, st, manual, resp }) => {
-    const etiqueta = el('button', { class: `st ${st}${manual ? ' manual' : ''}`, type: 'button', title: 'Toque para mudar' }, ETIQUETA[st]);
-    etiqueta.onclick = () => { p.status = PROXIMO[p.status] || 'auto'; salvarPre(); };
-    const num = (campo, emoji) => {
-      const i = el('input', { type: 'number', min: '0', max: '30', value: String(p[campo] ?? 0), 'aria-label': campo });
-      i.onchange = () => { p[campo] = Math.max(0, Math.min(30, parseInt(i.value, 10) || 0)); salvarPre(); };
-      return el('span', {}, emoji, i);
-    };
-    const detalhe = resp ? (resp.vai ? `Respondeu: vem com ${resp.adultos} adulto(s) e ${resp.criancas} criança(s)` : 'Respondeu que não vai') : (p.telefone || '');
-    const tel = (p.telefone || '').replace(/\D/g, '');
-    const msg = `Oi! 😊 Você já viu o convite do aniversário da Maria Cecília? Confirme sua presença aqui: ${location.origin}/?convite 🍎`;
-    const lembrar = tel.length >= 10 && st === 'pendente'
-      ? el('a', { class: 'lembrar', href: `https://wa.me/${tel.length <= 11 ? '55' + tel : tel}?text=${encodeURIComponent(msg)}`, target: '_blank', rel: 'noopener', title: 'Lembrar pelo WhatsApp' }, '💬')
-      : el('span');
-    const tirar = el('button', { class: 'tirar', type: 'button', title: 'Tirar da lista', 'aria-label': 'Tirar da lista' }, '🗑️');
-    tirar.onclick = () => { if (confirm(`Tirar "${p.nome}" da pré-lista?`)) { pre = pre.filter((x) => x !== p); salvarPre(); } };
-    return el('div', { class: 'pre-item ' + st }, etiqueta,
-      el('div', { class: 'nm' }, el('b', {}, p.nome), detalhe ? el('small', {}, detalhe) : ''),
-      el('div', { class: 'qtd' }, num('adultos', '👩'), num('criancas', '🧒')), lembrar, tirar);
-  }));
-
-  // quem confirmou mas não está na pré-lista
-  const fora = dados.filter((d) => !pre.some((p) => acharResposta(p) === d));
-  $('#foraPre').hidden = !pre.length || !fora.length;
-  $('#foraPre').textContent = `➕ Responderam mas não estão na sua pré-lista (${fora.length}): ` + fora.map((d) => d.nome + (d.vai ? '' : ' (não vai)')).join(', ');
+function opcoesIdade(sel, valor) {
+  sel.replaceChildren(el('option', { value: '' }, '❓ Sem idade'), el('option', { value: 'adulto' }, '👩 Adulto'),
+    ...Array.from({ length: 18 }, (_, i) => el('option', { value: String(i) }, i === 0 ? '👶 Bebê (0)' : `🧒 ${i} ano${i > 1 ? 's' : ''}`)));
+  sel.value = valor === '' || valor == null ? '' : String(valor);
 }
-function novoItem(nome, adultos, criancas, telefone) {
-  return { id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random())), nome: nome.trim(), adultos, criancas, telefone: (telefone || '').trim(), status: 'auto' };
+opcoesIdade($('#idadeNova'), '');
+const lerIdade = (v) => (v === '' ? '' : v === 'adulto' ? 'adulto' : Number(v));
+function grupoDe(p) { return p.idade === 'adulto' ? 'adulto' : p.idade === '' || p.idade == null ? 'sem' : 'c' + p.idade; }
+
+function desenharPre() {
+  const { res, fora } = calcularSituacoes();
+  const info = pre.map((p) => ({ p, ...res.get(p) }));
+  const conta = (l) => {
+    const c = l.filter((i) => typeof i.p.idade === 'number').length, a = l.filter((i) => i.p.idade === 'adulto').length;
+    return `${a} adulto${a === 1 ? '' : 's'} · ${c} criança${c === 1 ? '' : 's'}`;
+  };
+  const sim = info.filter((i) => i.st === 'sim'), nao = info.filter((i) => i.st === 'nao'), pend = info.filter((i) => i.st === 'pendente');
+  $('#pTotal').textContent = pre.length; $('#pTotalP').textContent = conta(info);
+  $('#pSim').textContent = sim.length; $('#pSimP').textContent = conta(sim);
+  $('#pPend').textContent = pend.length; $('#pPendP').textContent = conta(pend);
+  $('#pNao').textContent = nao.length;
+  $('#pEstim').textContent = sim.length + pend.length;
+
+  const caixa = $('#listaPre');
+  if (!pre.length) { caixa.replaceChildren(el('div', { class: 'vazio' }, 'Sua pré-lista está vazia. Comece adicionando os convidados acima 👆')); }
+  else {
+    // grupos: crianças por idade (da menor para a maior), depois adultos, depois sem idade
+    const grupos = new Map();
+    const chaves = [...Array(18).keys()].map((i) => 'c' + i).concat(['adulto', 'sem']);
+    for (const k of chaves) grupos.set(k, []);
+    for (const i of info) grupos.get(grupoDe(i.p)).push(i);
+    const partes = [];
+    for (const [k, todos] of grupos) {
+      const vis = todos.filter((i) => filtroPre === 'todos' || i.st === filtroPre).sort((a, b) => a.p.nome.localeCompare(b.p.nome, 'pt-BR'));
+      if (!vis.length) continue;
+      const titulo = k === 'adulto' ? '👩 Adultos' : k === 'sem' ? '❓ Sem idade (escolha a idade ao lado do nome)' : (k === 'c0' ? '👶 Bebês' : `🧒 Crianças de ${k.slice(1)} ano${k === 'c1' ? '' : 's'}`);
+      const s = todos.filter((i) => i.st === 'sim').length, f = todos.filter((i) => i.st === 'pendente').length, n = todos.filter((i) => i.st === 'nao').length;
+      partes.push(el('div', { class: 'pre-grupo ' + (k === 'adulto' ? 'adultos' : k === 'sem' ? 'sem' : '') },
+        el('span', {}, `${titulo} — ${todos.length}`), el('small', {}, `✅ ${s} · ⏳ ${f}${n ? ' · 🥺 ' + n : ''}`)));
+      for (const { p, st, manual, resp, segue } of vis) {
+        const etiqueta = el('button', { class: `st ${st}${manual ? ' manual' : ''}`, type: 'button', title: 'Toque para mudar' }, ETIQUETA[st]);
+        etiqueta.onclick = () => { p.status = PROXIMO[p.status] || 'auto'; salvarPre(); };
+        const nome = el('input', { value: p.nome, maxlength: '80', 'aria-label': 'Nome' });
+        nome.onchange = () => { const v = nome.value.trim(); if (!v) { nome.value = p.nome; return; } p.nome = v; salvarPre(); };
+        nome.onkeydown = (e) => { if (e.key === 'Enter') nome.blur(); };
+        const idade = el('select', { 'aria-label': 'Idade' });
+        opcoesIdade(idade, p.idade);
+        idade.onchange = () => { p.idade = lerIdade(idade.value); salvarPre(); };
+        const detalhe = resp ? (resp.vai ? `respondeu: vem (${resp.adultos} adulto(s), ${resp.criancas} criança(s))` : 'respondeu que não vai')
+          : segue ? `acompanha ${segue}` : '';
+        const tirar = el('button', { class: 'tirar', type: 'button', title: 'Tirar da lista', 'aria-label': 'Tirar da lista' }, '🗑️');
+        tirar.onclick = () => { if (confirm(`Tirar "${p.nome}" da pré-lista?`)) { pre = pre.filter((x) => x !== p); salvarPre(); } };
+        partes.push(el('div', { class: 'pre-item ' + st }, etiqueta, el('div', { class: 'nm' }, nome, detalhe ? el('small', {}, detalhe) : ''), idade, tirar));
+      }
+    }
+    caixa.replaceChildren(...(partes.length ? partes : [el('div', { class: 'vazio' }, 'Ninguém aqui 🙂')]));
+  }
+  $('#foraPre').hidden = !pre.length || !fora.length;
+  $('#foraPre').textContent = `➕ Responderam mas não estão na sua pré-lista (${fora.length}): ` + fora.map((d) => d.nome + (d.vai ? '' : ' (não vai)')).join(', ') + '. Se for alguém da lista com outro nome, edite o nome ou marque à mão.';
+}
+function novoItem(nome, idade) {
+  return { id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random())), nome: nome.trim(), idade, status: 'auto' };
 }
 $('#formPre').onsubmit = (e) => {
   e.preventDefault();
   const f = e.target;
   const nome = f.nome.value.trim();
   if (!nome) return;
-  if (pre.some((p) => norm(p.nome) === norm(nome)) && !confirm(`"${nome}" já está na lista. Adicionar de novo?`)) return;
-  pre.push(novoItem(nome, parseInt(f.adultos.value, 10) || 0, parseInt(f.criancas.value, 10) || 0, f.telefone.value));
-  f.nome.value = ''; f.telefone.value = '';
+  pre.push(novoItem(nome, lerIdade(f.idade.value)));
+  f.nome.value = '';
   f.nome.focus();
   salvarPre();
 };
-$('#btnColarPre').onclick = () => {
-  const linhas = $('#colarPre').value.split('\n').map((l) => l.trim()).filter(Boolean);
-  let n = 0;
-  for (const l of linhas) {
-    const m = /^(.*?)(?:\s+(\d{1,2}))?(?:\s+(\d{1,2}))?$/.exec(l);
-    const nome = (m[1] || l).replace(/[-–;,]+$/, '').trim();
-    if (!nome || pre.some((p) => norm(p.nome) === norm(nome))) continue;
-    pre.push(novoItem(nome, m[2] != null ? +m[2] : 2, m[3] != null ? +m[3] : (m[2] != null ? 0 : 1)));
-    n++;
+// Entende: "12- Théo 6", "Tia Maria adulto", "Arthur/Gael", "Cecília e Clara"
+function lerLinhas(texto) {
+  const itens = [];
+  for (let l of texto.split('\n')) {
+    l = l.replace(/^\s*\d+\s*[-–.)]?\s*/, '').trim();
+    if (!l) continue;
+    let idade = '';
+    const mA = /\s*[-–,]?\s*adulto$/i.exec(l);
+    const mI = /\s*[-–,]?\s*(\d{1,2})(?:\s*anos?)?$/i.exec(l);
+    if (mA) { idade = 'adulto'; l = l.slice(0, mA.index).trim(); }
+    else if (mI) { const n = +mI[1]; idade = n >= 18 ? 'adulto' : n; l = l.slice(0, mI.index).trim(); }
+    for (const nome of l.split(/\s*\/\s*|\s+e\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ])/)) if (nome.trim()) itens.push({ nome: nome.trim(), idade });
   }
+  return itens;
+}
+$('#btnColarPre').onclick = () => {
+  const itens = lerLinhas($('#colarPre').value);
+  for (const it of itens) pre.push(novoItem(it.nome, it.idade));
   $('#colarPre').value = '';
   salvarPre();
-  alert(n ? `${n} ${n === 1 ? 'nome adicionado' : 'nomes adicionados'} ✅` : 'Nenhum nome novo para adicionar.');
+  alert(itens.length ? `${itens.length} ${itens.length === 1 ? 'nome adicionado' : 'nomes adicionados'} ✅` : 'Nenhum nome para adicionar.');
 };
 document.querySelectorAll('.filtros-pre button').forEach((b) => b.onclick = () => {
   filtroPre = b.dataset.p;

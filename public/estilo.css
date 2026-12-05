@@ -515,3 +515,17 @@ body.com-fundo h1 strong, h1 strong {
 .aviso-virar b { display: block; font-size: 1.5rem; margin: 8px 0 4px; color: #ffd23f; }
 .aviso-virar p { margin: 0 0 14px; font-size: 1.1rem; }
 @keyframes girarCel { 0%, 20% { transform: rotate(90deg); } 60%, 100% { transform: rotate(0deg); } }
+
+/* ===== Prazo de confirmação em destaque ===== */
+.prazo-destaque { display: inline-flex; align-items: center; gap: 12px; margin: 14px auto 16px; padding: 12px 22px;
+  background: linear-gradient(135deg, #ffd23f, #ffb300); color: #5a1020; border-radius: 22px; border: 3px solid #fff;
+  box-shadow: 0 6px 0 rgba(0,0,0,.2), 0 0 26px rgba(255,210,63,.75); text-align: left; font-weight: 600; font-size: 1.05rem;
+  animation: pulsa 1.8s ease-in-out infinite; text-shadow: none; }
+.prazo-destaque .relogio { font-size: 2.4rem; display: inline-block; animation: sacode 1.2s ease-in-out infinite; }
+.prazo-destaque b { display: block; font-size: 1.6rem; line-height: 1.1; color: var(--vermelho); font-weight: 700; }
+.prazo-destaque small { display: block; font-size: .95rem; font-weight: 700; color: #7a1a2a; }
+.prazo-destaque small:empty { display: none; }
+@keyframes sacode { 0%, 60%, 100% { transform: rotate(0); } 10%, 30%, 50% { transform: rotate(-14deg); } 20%, 40% { transform: rotate(14deg); } }
+.prazo-form { margin: 4px auto 12px; padding: 10px 14px; border-radius: 16px; background: #fff3cd; border: 2px dashed #e0a800;
+  color: #7a1a2a; font-weight: 600; text-align: center; font-size: 1.05rem; }
+.prazo-form b { color: var(--vermelho); font-size: 1.15em; }

@@ -115,6 +115,12 @@ async function carregarFesta() {
   $('#iEnd').textContent = festa.endereco;
   $('#iMapa').href = festa.linkMapa;
   $('#prazo').textContent = festa.confirmarAte;
+  $('#prazoCapa').textContent = festa.confirmarAte;
+  if (festa.confirmarAteData) {
+    // "faltam X dias" para o fim do prazo
+    const dias = Math.ceil((new Date(festa.confirmarAteData) - Date.now()) / 864e5);
+    $('#prazoFalta').textContent = dias > 1 ? `faltam ${dias} dias!` : dias === 1 ? 'é amanhã! 😱' : dias === 0 ? 'é hoje! Corre! 🏃' : '';
+  }
   if (festa.fundo) {
     const img = new Image();
     img.onload = () => {
