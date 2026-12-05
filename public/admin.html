@@ -152,6 +152,7 @@
         <div style="background:#e0a800"><b id="pPend">0</b><small>faltam responder</small><small id="pPendP"></small></div>
         <div style="background:var(--rosa)"><b id="pNao">0</b><small>não vão</small><small>&nbsp;</small></div>
         <div style="background:var(--vermelho)"><b id="pEstim">0</b><small>pessoas, se todos</small><small>que faltam vierem</small></div>
+        <div style="background:#ff8a3d;cursor:pointer" id="caixaMenores" title="Toque para ver só elas"><b id="pMenores">0</b><small>👶 crianças com menos de 5 anos</small><small id="pMenoresP"></small></div>
       </div>
       <form class="pre-form" id="formPre">
         <label>Nome<input name="nome" maxlength="80" placeholder="Ex.: Théo Melo" required></label>
@@ -169,6 +170,7 @@
         <button data-p="pendente">⏳ Faltam</button>
         <button data-p="sim">✅ Confirmaram</button>
         <button data-p="nao">🥺 Não vão</button>
+        <button data-p="menores">👶 Menos de 5 anos</button>
       </div>
       <div class="pre-lista" id="listaPre"></div>
       <div class="pre-fora" id="foraPre" hidden></div>
@@ -408,6 +410,11 @@ function desenharPre() {
   $('#pPend').textContent = pend.length; $('#pPendP').textContent = conta(pend);
   $('#pNao').textContent = nao.length;
   $('#pEstim').textContent = sim.length + pend.length;
+  // crianças com menos de 5 anos (idade 0 a 4 escolhida na pré-lista)
+  const menores = info.filter((i) => typeof i.p.idade === 'number' && i.p.idade < 5);
+  const ms = menores.filter((i) => i.st === 'sim').length, mp = menores.filter((i) => i.st === 'pendente').length, mn = menores.filter((i) => i.st === 'nao').length;
+  $('#pMenores').textContent = menores.length;
+  $('#pMenoresP').textContent = `✅ ${ms} confirmada${ms === 1 ? '' : 's'} · ⏳ ${mp} falta${mp === 1 ? '' : 'm'}${mn ? ' · 🥺 ' + mn : ''}`;
 
   const caixa = $('#listaPre');
   if (!pre.length) { caixa.replaceChildren(el('div', { class: 'vazio' }, 'Sua pré-lista está vazia. Comece adicionando os convidados acima 👆')); }
@@ -419,7 +426,7 @@ function desenharPre() {
     for (const i of info) grupos.get(grupoDe(i.p)).push(i);
     const partes = [];
     for (const [k, todos] of grupos) {
-      const vis = todos.filter((i) => filtroPre === 'todos' || i.st === filtroPre).sort((a, b) => a.p.nome.localeCompare(b.p.nome, 'pt-BR'));
+      const vis = todos.filter((i) => filtroPre === 'todos' || i.st === filtroPre || (filtroPre === 'menores' && typeof i.p.idade === 'number' && i.p.idade < 5)).sort((a, b) => a.p.nome.localeCompare(b.p.nome, 'pt-BR'));
       if (!vis.length) continue;
       const titulo = k === 'adulto' ? '👩 Adultos' : k === 'sem' ? '❓ Sem idade (escolha a idade ao lado do nome)' : (k === 'c0' ? '👶 Bebês' : `🧒 Crianças de ${k.slice(1)} ano${k === 'c1' ? '' : 's'}`);
       const s = todos.filter((i) => i.st === 'sim').length, f = todos.filter((i) => i.st === 'pendente').length, n = todos.filter((i) => i.st === 'nao').length;
@@ -481,6 +488,7 @@ $('#btnColarPre').onclick = () => {
   salvarPre();
   alert(itens.length ? `${itens.length} ${itens.length === 1 ? 'nome adicionado' : 'nomes adicionados'} ✅` : 'Nenhum nome para adicionar.');
 };
+$('#caixaMenores').onclick = () => { document.querySelector('.filtros-pre button[data-p="menores"]').click(); $('#listaPre').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 document.querySelectorAll('.filtros-pre button').forEach((b) => b.onclick = () => {
   filtroPre = b.dataset.p;
   document.querySelectorAll('.filtros-pre button').forEach((x) => x.classList.toggle('ativo', x === b));
