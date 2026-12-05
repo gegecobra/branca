@@ -238,6 +238,27 @@ app.delete('/api/admin/confirmacoes/:id', exigeAdmin, async (req, res) => {
   await store.remove(Number(req.params.id));
   res.json({ ok: true });
 });
+// ---------------- Pré-lista de convidados (só o admin vê) ----------------
+// Guardada como JSON em "ajustes": [{ id, nome, telefone, adultos, criancas, status }]
+// status: 'auto' (o painel descobre pelas confirmações) ou 'sim' / 'nao' / 'pendente' (marcado à mão)
+app.get('/api/admin/prelista', exigeAdmin, async (req, res) => {
+  try { res.json(JSON.parse((await store.getAjuste('prelista')) || '[]')); } catch (e) { res.json([]); }
+});
+app.put('/api/admin/prelista', exigeAdmin, async (req, res) => {
+  const lista = Array.isArray(req.body?.lista) ? req.body.lista.slice(0, 1000) : null;
+  if (!lista) return res.status(400).json({ erro: 'Lista inválida.' });
+  const STATUS = ['auto', 'sim', 'nao', 'pendente'];
+  const limpa = lista.map((p) => ({
+    id: texto(p?.id, 40) || crypto.randomUUID(),
+    nome: texto(p?.nome, 80),
+    telefone: texto(p?.telefone, 30),
+    adultos: inteiro(p?.adultos),
+    criancas: inteiro(p?.criancas),
+    status: STATUS.includes(p?.status) ? p.status : 'auto',
+  })).filter((p) => p.nome.length >= 1);
+  await store.setAjuste('prelista', JSON.stringify(limpa));
+  res.json({ ok: true, lista: limpa });
+});
 app.post('/api/admin/fundo', exigeAdmin, async (req, res) => {
   const img = req.body?.imagem;
   if (!imagemValida(img, 5_000_000)) return res.status(400).json({ erro: 'Imagem inválida ou grande demais.' });
