@@ -56,6 +56,14 @@
   .fundo-previa { aspect-ratio: 16/10; border-radius: 16px; background: linear-gradient(180deg,#141c5c,#3a2a8c 50%,#2e7d4f) center/cover; color: #fff; display: flex; align-items: center; justify-content: center; text-align: center; padding: 10px; font-size: .9rem; border: 4px solid #fff; box-shadow: 0 4px 10px rgba(0,0,0,.2); }
   .zoom { position: fixed; inset: 0; background: rgba(0,0,0,.8); z-index: 50; display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
   .zoom img { max-width: 92vw; max-height: 88vh; border-radius: 16px; }
+  /* pré-lista fechada: só uma faixa com o resumo */
+  .pre-cabeca { width: 100%; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: space-between;
+    background: none; border: none; font: inherit; color: var(--texto); cursor: pointer; text-align: left; padding: 0; }
+  .pre-titulo { font-family: 'Pacifico', cursive; font-size: 1.5rem; color: var(--azul); }
+  .pre-resumo { flex: 1; min-width: 200px; font-weight: 600; color: #5a5080; font-size: .95rem; }
+  .pre-seta { background: var(--lilas); color: #fff; font-weight: 700; border-radius: 999px; padding: 8px 16px; white-space: nowrap; }
+  #preLista:not(.pre-fechada) .pre-cabeca { margin-bottom: 8px; }
+  #preLista.pre-fechada { padding-top: 14px; padding-bottom: 14px; }
   /* pré-lista (uma linha por pessoa, separada pela idade das crianças) */
   .pre-totais { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 6px 0 16px; }
   .pre-totais div { border-radius: 18px; padding: 12px 8px; text-align: center; color: #fff; box-shadow: 0 4px 0 rgba(0,0,0,.15); }
@@ -122,6 +130,7 @@
         <button class="botao claro" id="atualizar">🔄 Atualizar</button>
         <button class="botao claro" id="btnFundo">🖼️ Trocar fundo</button>
         <input type="file" id="arqFundo" accept="image/*" hidden>
+        <button class="botao claro" id="btnPre">📝 Pré-lista</button>
         <button class="botao" id="btnPdf">📄 Baixar PDF</button>
         <a class="botao claro" href="/api/admin/planilha.csv">📥 Baixar planilha</a>
         <button class="botao" id="sair">Sair</button>
@@ -143,8 +152,13 @@
       <div class="total" style="background:var(--rosa)"><b id="tNao">0</b><span>não vão</span></div>
     </div>
 
-    <section class="cartao" id="preLista" style="text-align:left">
-      <h2 style="text-align:center">📝 Minha pré-lista</h2>
+    <section class="cartao pre-fechada" id="preLista" style="text-align:left">
+      <button type="button" class="pre-cabeca" id="abrirPre" aria-expanded="false" aria-controls="preConteudo">
+        <span class="pre-titulo">📝 Minha pré-lista</span>
+        <span class="pre-resumo" id="preResumo">Toque para abrir</span>
+        <span class="pre-seta">Abrir ▾</span>
+      </button>
+      <div id="preConteudo" hidden>
       <p class="dica" style="text-align:center">Uma linha para cada convidado. O painel confere sozinho quem já respondeu e mostra a contagem parcial. Toque no nome ou na idade para editar.</p>
       <div class="pre-totais">
         <div style="background:var(--azul)"><b id="pTotal">0</b><small>pessoas na lista</small><small id="pTotalP"></small></div>
@@ -175,6 +189,27 @@
       <div class="pre-lista" id="listaPre"></div>
       <div class="pre-fora" id="foraPre" hidden></div>
       <p class="dica" style="margin-top:10px;font-size:.85rem">Dica: toque na etiqueta (✅ / ⏳ / 🥺) para marcar à mão — aparece com ✋; toque até voltar a "automático". "Mãe de…", "Irmã de…" e "Marido de…" acompanham a pessoa sozinhos.</p>
+      <button type="button" class="botao claro" id="fecharPre" style="display:block;margin:10px auto 0">Fechar pré-lista ▴</button>
+      </div>
+    </section>
+
+
+
+    <section class="cartao" style="text-align:left">
+      <div class="barra">
+        <input id="busca" placeholder="🔍 Buscar por nome…">
+        <div class="filtros">
+          <button data-f="todos" class="ativo">Todos</button>
+          <button data-f="sim">Vão</button>
+          <button data-f="nao">Não vão</button>
+        </div>
+      </div>
+      <div class="lista" id="lista"></div>
+    </section>
+
+    <section class="cartao" id="mural" hidden>
+      <h2>📷 Mural de selfies</h2>
+      <div class="mural" id="muralFotos"></div>
     </section>
 
     <section class="cartao" id="painelFundo" style="text-align:left">
@@ -188,23 +223,6 @@
           <p class="fala" id="fundoMsg"></p>
         </div>
       </div>
-    </section>
-
-    <section class="cartao" id="mural" hidden>
-      <h2>📷 Mural de selfies</h2>
-      <div class="mural" id="muralFotos"></div>
-    </section>
-
-    <section class="cartao" style="text-align:left">
-      <div class="barra">
-        <input id="busca" placeholder="🔍 Buscar por nome…">
-        <div class="filtros">
-          <button data-f="todos" class="ativo">Todos</button>
-          <button data-f="sim">Vão</button>
-          <button data-f="nao">Não vão</button>
-        </div>
-      </div>
-      <div class="lista" id="lista"></div>
     </section>
   </div>
 </main>
@@ -410,6 +428,7 @@ function desenharPre() {
   $('#pPend').textContent = pend.length; $('#pPendP').textContent = conta(pend);
   $('#pNao').textContent = nao.length;
   $('#pEstim').textContent = sim.length + pend.length;
+  $('#preResumo').textContent = pre.length ? `${pre.length} na lista · ✅ ${sim.length} confirmaram · ⏳ ${pend.length} faltam · 🥺 ${nao.length} não vão` : 'Lista vazia — toque para começar';
   // crianças com menos de 5 anos (idade 0 a 4 escolhida na pré-lista)
   const menores = info.filter((i) => typeof i.p.idade === 'number' && i.p.idade < 5);
   const ms = menores.filter((i) => i.st === 'sim').length, mp = menores.filter((i) => i.st === 'pendente').length, mn = menores.filter((i) => i.st === 'nao').length;
@@ -487,6 +506,20 @@ $('#btnColarPre').onclick = () => {
   $('#colarPre').value = '';
   salvarPre();
   alert(itens.length ? `${itens.length} ${itens.length === 1 ? 'nome adicionado' : 'nomes adicionados'} ✅` : 'Nenhum nome para adicionar.');
+};
+// abrir / fechar a pré-lista (começa fechada para não atrapalhar as confirmações)
+function abrirPre(abrir) {
+  $('#preConteudo').hidden = !abrir;
+  $('#preLista').classList.toggle('pre-fechada', !abrir);
+  $('#abrirPre').setAttribute('aria-expanded', String(abrir));
+  $('.pre-seta').textContent = abrir ? 'Fechar ▴' : 'Abrir ▾';
+  $('#btnPre').textContent = abrir ? '📋 Ver confirmações' : '📝 Pré-lista';
+}
+$('#abrirPre').onclick = () => abrirPre($('#preConteudo').hidden);
+$('#fecharPre').onclick = () => { abrirPre(false); $('#preLista').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+$('#btnPre').onclick = () => {
+  if ($('#preConteudo').hidden) { abrirPre(true); $('#preLista').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  else { abrirPre(false); $('#lista').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 };
 $('#caixaMenores').onclick = () => { document.querySelector('.filtros-pre button[data-p="menores"]').click(); $('#listaPre').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 document.querySelectorAll('.filtros-pre button').forEach((b) => b.onclick = () => {
