@@ -80,7 +80,10 @@
   .pre-grupo { margin: 16px 0 6px; padding: 8px 14px; border-radius: 14px; background: var(--lilas); color: #fff; font-weight: 700; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
   .pre-grupo.adultos { background: var(--azul); } .pre-grupo.sem { background: #8a82b5; }
   .pre-grupo small { font-weight: 600; opacity: .95; }
-  .pre-item { display: grid; grid-template-columns: auto 1fr 130px auto; gap: 8px; align-items: center; background: #fff; border-radius: 14px; padding: 6px 10px; margin-top: 6px; box-shadow: 0 2px 8px rgba(0,0,0,.07); border-left: 6px solid #d9d2f5; }
+  .pre-item .confirmar { border: 2px solid var(--verde); background: #fff; color: #1e7a37; border-radius: 999px; padding: 6px 12px; font: inherit; font-weight: 700; font-size: .85rem; cursor: pointer; white-space: nowrap; }
+  .pre-item .confirmar:hover { background: #e7fbe9; }
+  .pre-item .confirmar.desfazer { border-color: #c9c2e8; color: #6a5f99; font-weight: 600; }
+  .pre-item { display: grid; grid-template-columns: auto 1fr 130px auto auto; gap: 8px; align-items: center; background: #fff; border-radius: 14px; padding: 6px 10px; margin-top: 6px; box-shadow: 0 2px 8px rgba(0,0,0,.07); border-left: 6px solid #d9d2f5; }
   .pre-item.sim { border-left-color: var(--verde); } .pre-item.nao { border-left-color: var(--rosa); }
   .pre-item .st { border: none; border-radius: 999px; padding: 6px 10px; font: inherit; font-weight: 600; font-size: .82rem; cursor: pointer; white-space: nowrap; }
   .pre-item .st.sim { background: #e7fbe9; color: #1e7a37; } .pre-item .st.nao { background: #ffeaf3; color: #b0245e; } .pre-item .st.pendente { background: #fff3cd; color: #8a6500; }
@@ -100,7 +103,8 @@
   .pre-item select { padding: 6px; border-width: 2px; border-radius: 10px; font-size: .9rem; }
   @media (max-width: 640px) {
     .pre-form { grid-template-columns: 1fr; }
-    .pre-item { grid-template-columns: 1fr auto; grid-template-areas: "st tirar" "nm nm" "idade idade"; row-gap: 4px; }
+    .pre-item { grid-template-columns: 1fr auto auto; grid-template-areas: "st conf tirar" "nm nm nm" "idade idade idade"; row-gap: 4px; }
+    .pre-item .confirmar { grid-area: conf; }
     .pre-item .st { grid-area: st; justify-self: start; } .pre-item .tirar { grid-area: tirar; }
     .pre-item .nm { grid-area: nm; } .pre-item select { grid-area: idade; }
   }
@@ -188,7 +192,7 @@
       </div>
       <div class="pre-lista" id="listaPre"></div>
       <div class="pre-fora" id="foraPre" hidden></div>
-      <p class="dica" style="margin-top:10px;font-size:.85rem">Dica: toque na etiqueta (✅ / ⏳ / 🥺) para marcar à mão — aparece com ✋; toque até voltar a "automático". "Mãe de…", "Irmã de…" e "Marido de…" acompanham a pessoa sozinhos.</p>
+      <p class="dica" style="margin-top:10px;font-size:.85rem">Dica: use <b>✅ Confirmar</b> para confirmar à mão quem avisou por mensagem (aparece com ✋); <b>↩️ Desfazer</b> volta ao automático. Também dá para tocar na etiqueta (✅ / ⏳ / 🥺) para escolher "não vai". "Mãe de…", "Irmã de…" e "Marido de…" acompanham a pessoa sozinhos.</p>
       <button type="button" class="botao claro" id="fecharPre" style="display:block;margin:10px auto 0">Fechar pré-lista ▴</button>
       </div>
     </section>
@@ -464,7 +468,16 @@ function desenharPre() {
           : segue ? `acompanha ${segue}` : '';
         const tirar = el('button', { class: 'tirar', type: 'button', title: 'Tirar da lista', 'aria-label': 'Tirar da lista' }, '🗑️');
         tirar.onclick = () => { if (confirm(`Tirar "${p.nome}" da pré-lista?`)) { pre = pre.filter((x) => x !== p); salvarPre(); } };
-        partes.push(el('div', { class: 'pre-item ' + st }, etiqueta, el('div', { class: 'nm' }, nome, detalhe ? el('small', {}, detalhe) : ''), idade, tirar));
+        // botão "Confirmar" (só quando ainda não está confirmado) ou "Desfazer" (quando foi confirmado à mão)
+        let confirmar;
+        if (p.status === 'sim') {
+          confirmar = el('button', { class: 'confirmar desfazer', type: 'button', title: 'Voltar ao automático' }, '↩️ Desfazer');
+          confirmar.onclick = () => { p.status = 'auto'; salvarPre(); };
+        } else if (st !== 'sim') {
+          confirmar = el('button', { class: 'confirmar', type: 'button', title: 'Marcar como confirmado' }, '✅ Confirmar');
+          confirmar.onclick = () => { p.status = 'sim'; salvarPre(); };
+        } else confirmar = el('span');
+        partes.push(el('div', { class: 'pre-item ' + st }, etiqueta, el('div', { class: 'nm' }, nome, detalhe ? el('small', {}, detalhe) : ''), idade, confirmar, tirar));
       }
     }
     caixa.replaceChildren(...(partes.length ? partes : [el('div', { class: 'vazio' }, 'Ninguém aqui 🙂')]));
