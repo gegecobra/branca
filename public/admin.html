@@ -264,7 +264,7 @@ $('#formLogin').onsubmit = async (e) => {
   abrirPainel();
 };
 $('#sair').onclick = async () => { await fetch('/api/logout', { method: 'POST' }); location.reload(); };
-$('#atualizar').onclick = carregar;
+$('#atualizar').onclick = async () => { await salvando; await carregarPre(); await carregar(); };
 $('#busca').oninput = desenhar;
 document.querySelectorAll('.filtros button').forEach((b) => b.onclick = () => {
   filtro = b.dataset.f;
@@ -305,6 +305,8 @@ function desenhar() {
     apagar.onclick = async () => {
       if (!confirm(`Apagar a resposta de "${d.nome}"?`)) return;
       await fetch('/api/admin/confirmacoes/' + d.id, { method: 'DELETE' });
+      // se era uma confirmação feita à mão, a pessoa volta a "automático" na pré-lista
+      if (d.prelista_id) await salvando.then(carregarPre);
       carregar();
     };
     let foto;
@@ -317,6 +319,7 @@ function desenhar() {
       el('h3', {}, d.nome),
       el('span', { class: 'tag ' + (d.vai ? 'sim' : 'nao') }, d.vai ? '🥳 Vai' : '🥺 Não vai'),
       d.vai ? el('span', { class: 'tag', style: 'background:#eef' }, `👩 ${d.adultos} · 🧒 ${d.criancas}`) : '',
+      d.prelista_id ? el('span', { class: 'tag', style: 'background:#fff3cd;color:#8a6500' }, '✋ Confirmado por você (sem foto)') : '',
       d.nomes_adultos ? el('p', {}, '👩 Também vêm: ' + d.nomes_adultos) : '',
       d.nomes_criancas ? el('p', {}, '🧒 Crianças: ' + d.nomes_criancas) : '',
       (d.extras || []).length ? el('div', { class: 'familia' }, ...d.extras.map((n, i) => {
@@ -364,7 +367,8 @@ const PARENTE = /^(m[aã]e|pai|irm[aã]o?|marido|esposa|esposo|av[oóô]|vov[oó
 // (se houver 3 "Gabriel", uma confirmação de Gabriel marca só um deles).
 function calcularSituacoes() {
   const nomesResp = [];
-  for (const d of dados) for (const n of [d.nome, ...String(d.nomes_adultos || '').split(','), ...String(d.nomes_criancas || '').split(',')]) {
+  // confirmações feitas à mão (pela pré-lista) já sabem de quem são: não entram na procura por nome
+  for (const d of dados.filter((x) => !x.prelista_id)) for (const n of [d.nome, ...String(d.nomes_adultos || '').split(','), ...String(d.nomes_criancas || '').split(',')]) {
     if (n.trim()) nomesResp.push({ n: n.trim(), d, usado: false });
   }
   const res = new Map();
@@ -381,7 +385,7 @@ function calcularSituacoes() {
   };
   const ordem = [...pre].filter((p) => !PARENTE.test(p.nome)).sort((a, b) => palavras(b.nome).length - palavras(a.nome).length);
   for (const p of ordem) {
-    const resp = ligar(p);
+    const resp = ligar(p) || dados.find((d) => d.prelista_id === p.id) || null;
     const st = p.status !== 'auto' ? p.status : resp ? (resp.vai ? 'sim' : 'nao') : 'pendente';
     res.set(p, { st, manual: p.status !== 'auto', resp });
   }
@@ -404,6 +408,8 @@ let salvando = Promise.resolve();
 function salvarPre(redesenhar = true) {
   salvando = salvando.then(() => fetch('/api/admin/prelista', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lista: pre }) })
     .then((r) => { if (!r.ok) throw new Error(); })
+    // quem foi confirmado à mão entra (ou sai) da lista de confirmações: recarrega a lista e os totais
+    .then(() => carregar())
     .catch(() => alert('Não deu para salvar a pré-lista. Confira a internet e tente de novo.')));
   if (redesenhar) desenharPre();
   return salvando;
@@ -464,7 +470,7 @@ function desenharPre() {
         const idade = el('select', { 'aria-label': 'Idade' });
         opcoesIdade(idade, p.idade);
         idade.onchange = () => { p.idade = lerIdade(idade.value); salvarPre(); };
-        const detalhe = resp ? (resp.vai ? `respondeu: vem (${resp.adultos} adulto(s), ${resp.criancas} criança(s))` : 'respondeu que não vai')
+        const detalhe = resp?.prelista_id ? 'confirmado por você — já está na lista de confirmações' : resp ? (resp.vai ? `respondeu: vem (${resp.adultos} adulto(s), ${resp.criancas} criança(s))` : 'respondeu que não vai')
           : segue ? `acompanha ${segue}` : '';
         const tirar = el('button', { class: 'tirar', type: 'button', title: 'Tirar da lista', 'aria-label': 'Tirar da lista' }, '🗑️');
         tirar.onclick = () => { if (confirm(`Tirar "${p.nome}" da pré-lista?`)) { pre = pre.filter((x) => x !== p); salvarPre(); } };

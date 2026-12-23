@@ -39,18 +39,24 @@ function criarStore() {
         await pool.query('ALTER TABLE confirmacoes ADD COLUMN IF NOT EXISTS nomes_adultos TEXT');
         // fotos das outras pessoas da família: JSON [{ nome, foto }]
         await pool.query('ALTER TABLE confirmacoes ADD COLUMN IF NOT EXISTS fotos_extras TEXT');
+        // confirmações feitas à mão na pré-lista do painel (sem foto): guarda de qual pessoa da lista veio
+        await pool.query('ALTER TABLE confirmacoes ADD COLUMN IF NOT EXISTS prelista_id TEXT');
         await pool.query('CREATE TABLE IF NOT EXISTS ajustes (chave TEXT PRIMARY KEY, valor TEXT NOT NULL)');
       },
       async add(c) {
         const r = await pool.query(
-          `INSERT INTO confirmacoes (nome, telefone, vai, adultos, criancas, nomes_adultos, nomes_criancas, mensagem, selfie, fotos_extras)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
+          `INSERT INTO confirmacoes (nome, telefone, vai, adultos, criancas, nomes_adultos, nomes_criancas, mensagem, selfie, fotos_extras, prelista_id)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
           [c.nome, c.telefone, c.vai, c.adultos, c.criancas, c.nomes_adultos, c.nomes_criancas, c.mensagem, c.selfie,
-            c.fotos_extras?.length ? JSON.stringify(c.fotos_extras) : null]);
+            c.fotos_extras?.length ? JSON.stringify(c.fotos_extras) : null, c.prelista_id || null]);
         return r.rows[0].id;
       },
+      async atualizar(id, c) {
+        await pool.query(`UPDATE confirmacoes SET nome = $2, adultos = $3, criancas = $4, nomes_adultos = $5, nomes_criancas = $6 WHERE id = $1`,
+          [id, c.nome, c.adultos, c.criancas, c.nomes_adultos, c.nomes_criancas]);
+      },
       async list() {
-        const r = await pool.query(`SELECT id, nome, telefone, vai, adultos, criancas, nomes_adultos, nomes_criancas, mensagem, criado_em,
+        const r = await pool.query(`SELECT id, nome, telefone, vai, adultos, criancas, nomes_adultos, nomes_criancas, mensagem, criado_em, prelista_id,
           (selfie IS NOT NULL) AS tem_selfie,
           COALESCE(length(selfie), 0) + COALESCE(length(fotos_extras), 0) AS peso,
           COALESCE((SELECT json_agg(e->>'nome') FROM json_array_elements(NULLIF(fotos_extras, '')::json) e), '[]'::json) AS extras
@@ -97,6 +103,12 @@ function criarStore() {
           peso: (selfie || '').length + (fotos_extras || []).reduce((s, f) => s + (f.foto || '').length, 0), extras: (fotos_extras || []).map((f) => f.nome) }));
     },
     async fotoExtra(id, n) { return ler('confirmacoes.json', []).find((x) => x.id === id)?.fotos_extras?.[n]?.foto || null; },
+    async atualizar(id, c) {
+      const lista = ler('confirmacoes.json', []);
+      const x = lista.find((y) => y.id === id);
+      if (x) Object.assign(x, { nome: c.nome, adultos: c.adultos, criancas: c.criancas, nomes_adultos: c.nomes_adultos, nomes_criancas: c.nomes_criancas });
+      gravar('confirmacoes.json', lista);
+    },
     async selfie(id) { return ler('confirmacoes.json', []).find((x) => x.id === id)?.selfie || null; },
     async remove(id) { gravar('confirmacoes.json', ler('confirmacoes.json', []).filter((x) => x.id !== id)); },
     async getAjuste(k) { return ler('ajustes.json', {})[k] ?? null; },
@@ -235,15 +247,58 @@ app.get('/api/admin/foto/:id/:n', exigeAdmin, async (req, res) => {
   enviarImagem(res, await store.fotoExtra(Number(req.params.id), Number(req.params.n) || 0));
 });
 app.delete('/api/admin/confirmacoes/:id', exigeAdmin, async (req, res) => {
-  await store.remove(Number(req.params.id));
+  const id = Number(req.params.id);
+  const c = (await store.list()).find((x) => x.id === id);
+  await store.remove(id);
+  // apagou uma confirmação feita à mão: a pessoa volta a "automático" na pré-lista
+  if (c?.prelista_id) {
+    const lista = await lerPrelista();
+    const p = lista.find((x) => x.id === c.prelista_id);
+    if (p) { p.status = 'auto'; await store.setAjuste('prelista', JSON.stringify(lista)); }
+  }
   res.json({ ok: true });
 });
 // ---------------- Pré-lista de convidados (só o admin vê) ----------------
 // Guardada como JSON em "ajustes": [{ id, nome, idade, status }] — uma pessoa por linha
 // idade: '' (sem idade) | 'adulto' | 0..17
 // status: 'auto' (o painel descobre pelas confirmações) ou 'sim' / 'nao' / 'pendente' (marcado à mão)
+async function lerPrelista() {
+  try { return JSON.parse((await store.getAjuste('prelista')) || '[]'); } catch (e) { return []; }
+}
+// Quem foi confirmado à mão na pré-lista vira uma confirmação de verdade (sem foto), para aparecer
+// na lista de confirmações, nos totais, no PDF e na planilha. "Mãe de X" (em automático) vem junto com X.
+const PARENTE = /^(m[aã]e|pai|irm[aã]o?|marido|esposa|esposo|av[oóô]|vov[oóô])\s+(de|da|do)\s+(.+)$/i;
+const normNome = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+async function sincronizarManuais(lista) {
+  const desejados = new Map();
+  for (const p of lista) if (p.status === 'sim') desejados.set(p.id, { p, acomp: [] });
+  lista.forEach((p, i) => {
+    const m = PARENTE.exec(p.nome);
+    if (!m || p.status !== 'auto') return;
+    const ehAlvo = (x) => !PARENTE.test(x.nome) && normNome(x.nome) === normNome(m[3]);
+    const alvo = [...lista.slice(0, i)].reverse().find(ehAlvo) || lista.find(ehAlvo);
+    if (alvo && desejados.has(alvo.id)) desejados.get(alvo.id).acomp.push(p);
+  });
+  const ehCrianca = (x) => typeof x.idade === 'number';
+  const existentes = (await store.list()).filter((c) => c.prelista_id);
+  for (const c of existentes) if (!desejados.has(c.prelista_id)) await store.remove(c.id);
+  for (const [id, { p, acomp }] of desejados) {
+    const dados = {
+      nome: p.nome,
+      adultos: (ehCrianca(p) ? 0 : 1) + acomp.filter((a) => !ehCrianca(a)).length,
+      criancas: (ehCrianca(p) ? 1 : 0) + acomp.filter(ehCrianca).length,
+      nomes_adultos: acomp.filter((a) => !ehCrianca(a)).map((a) => a.nome).join(', '),
+      nomes_criancas: acomp.filter(ehCrianca).map((a) => a.nome).join(', '),
+    };
+    const ja = existentes.find((c) => c.prelista_id === id);
+    if (!ja) await store.add({ ...dados, telefone: '', vai: true, mensagem: '', selfie: null, fotos_extras: [], prelista_id: id });
+    else if (['nome', 'adultos', 'criancas', 'nomes_adultos', 'nomes_criancas'].some((k) => String(ja[k] ?? '') !== String(dados[k] ?? ''))) await store.atualizar(ja.id, dados);
+  }
+}
 app.get('/api/admin/prelista', exigeAdmin, async (req, res) => {
-  try { res.json(JSON.parse((await store.getAjuste('prelista')) || '[]')); } catch (e) { res.json([]); }
+  const lista = await lerPrelista();
+  try { await sincronizarManuais(lista); } catch (e) { console.error('Erro ao sincronizar pré-lista:', e); }
+  res.json(lista);
 });
 app.put('/api/admin/prelista', exigeAdmin, async (req, res) => {
   const lista = Array.isArray(req.body?.lista) ? req.body.lista.slice(0, 2000) : null;
@@ -256,6 +311,7 @@ app.put('/api/admin/prelista', exigeAdmin, async (req, res) => {
     status: STATUS.includes(p?.status) ? p.status : 'auto',
   })).filter((p) => p.nome.length >= 1);
   await store.setAjuste('prelista', JSON.stringify(limpa));
+  await sincronizarManuais(limpa);
   res.json({ ok: true, lista: limpa });
 });
 app.post('/api/admin/fundo', exigeAdmin, async (req, res) => {
@@ -363,7 +419,8 @@ app.get('/api/admin/relatorio.pdf', exigeAdmin, async (req, res) => {
       if (c.nomes_criancas) linhas.push(['Crianças', c.nomes_criancas]);
       if (c.telefone) linhas.push(['WhatsApp', c.telefone]);
       if (c.mensagem) linhas.push(['Recado', `"${c.mensagem}"`]);
-      linhas.push(['Respondeu em', quando(c.criado_em)]);
+      if (c.prelista_id) linhas.push(['Confirmado', 'à mão, pela pré-lista (sem foto)']);
+      else linhas.push(['Respondeu em', quando(c.criado_em)]);
 
       doc.font('Helvetica').fontSize(10);
       const altTexto = 20 + linhas.reduce((h, [r, v]) => h + doc.heightOfString(`${r}: ${v}`, { width: TW }) + 3, 0);
@@ -431,9 +488,10 @@ app.get('/api/admin/planilha.csv', exigeAdmin, async (req, res) => {
     if (/^[=+\-@]/.test(s)) s = "'" + s;
     return '"' + s.replace(/"/g, '""') + '"';
   };
-  const linhas = [['Nome', 'Telefone', 'Vai?', 'Adultos', 'Crianças', 'Outros adultos', 'Nomes das crianças', 'Mensagem', 'Data']];
+  const linhas = [['Nome', 'Telefone', 'Vai?', 'Adultos', 'Crianças', 'Outros adultos', 'Nomes das crianças', 'Mensagem', 'Como confirmou', 'Data']];
   for (const c of await store.list()) {
     linhas.push([c.nome, c.telefone, c.vai ? 'Sim' : 'Não', c.adultos, c.criancas, c.nomes_adultos, c.nomes_criancas, c.mensagem,
+      c.prelista_id ? 'À mão (pré-lista)' : 'Pelo site',
       new Date(c.criado_em).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })]);
   }
   res.set('Content-Type', 'text/csv; charset=utf-8');
